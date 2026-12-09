@@ -35,7 +35,7 @@ export function crearDobles({ productos: iniciales = [], hoy = '2026-12-08' } = 
     movimientos: {
       insertar: async (m) => {
         const fila = { id: movimientos.length + 1, tipo: m.tipo, cantidad: m.cantidad, fecha: m.fecha, creadoEn: 'ahora', productoId: m.productoId };
-        movimientos.push(fila);
+        movimientos.push({ ...fila, usuarioId: m.usuarioId ?? null });
         const { productoId, ...publico } = fila;
         return publico;
       },

@@ -45,3 +45,23 @@ describe('registrarMovimiento', () => {
     });
   });
 });
+
+describe('autor del movimiento', () => {
+  it('registrarMovimiento pasa el usuarioId al repositorio', async () => {
+    const { casos, movimientos } = preparar();
+    await casos.registrarMovimiento({ sku: 'CAM-001', tipo: 'entrada', cantidad: 1 }, { usuarioId: 7 });
+    expect(movimientos[0].usuarioId).toBe(7);
+  });
+
+  it('sin autor indicado queda null', async () => {
+    const { casos, movimientos } = preparar();
+    await casos.registrarMovimiento({ sku: 'CAM-001', tipo: 'entrada', cantidad: 1 });
+    expect(movimientos[0].usuarioId).toBeNull();
+  });
+
+  it('un campo usuario en los datos no cambia el autor', async () => {
+    const { casos, movimientos } = preparar();
+    await casos.registrarMovimiento({ sku: 'CAM-001', tipo: 'entrada', cantidad: 1, usuario: 'otro', usuarioId: 99 }, { usuarioId: 7 });
+    expect(movimientos[0].usuarioId).toBe(7);
+  });
+});

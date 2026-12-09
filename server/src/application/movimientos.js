@@ -22,8 +22,9 @@ export function crearCasosMovimientos({ uow, reloj }) {
      * Registra una entrada o salida y actualiza el stock en una transacción.
      * El producto queda bloqueado mientras se decide: dos salidas simultáneas
      * se ejecutan una tras otra y la segunda ve el stock ya descontado.
+     * El autor (usuarioId) lo pone el borde desde la sesión, nunca el cuerpo.
      */
-    async registrarMovimiento({ sku, tipo, cantidad, fecha }) {
+    async registrarMovimiento({ sku, tipo, cantidad, fecha }, { usuarioId = null } = {}) {
       const fechaMovimiento = fechaDeMovimiento(fecha, reloj.hoy());
       const skuBuscado = normalizarSku(sku);
       return uow.ejecutar(async ({ productos, movimientos }) => {
@@ -31,7 +32,13 @@ export function crearCasosMovimientos({ uow, reloj }) {
         if (!producto) throw noEncontrado(`No existe un producto con SKU ${skuBuscado}`);
         producto.aplicarMovimiento(tipo, cantidad);
         await productos.guardarStock(producto);
-        const movimiento = await movimientos.insertar({ productoId: producto.id, tipo, cantidad, fecha: fechaMovimiento });
+        const movimiento = await movimientos.insertar({
+          productoId: producto.id,
+          tipo,
+          cantidad,
+          fecha: fechaMovimiento,
+          usuarioId,
+        });
         return { movimiento: { ...movimiento, sku: producto.sku }, stock: producto.stock };
       });
     },

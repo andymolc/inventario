@@ -34,8 +34,8 @@ export function crearCasosCargas({ uow, reloj, lector, productos }) {
     },
 
     // Todo o nada: revalida con los productos bloqueados y, si no hay errores,
-    // registra un movimiento por SKU.
-    async aplicar({ tipo, fecha: fechaPedida, filas }) {
+    // registra un movimiento por SKU, con el autor que indica el borde (usuarioId).
+    async aplicar({ tipo, fecha: fechaPedida, filas }, { usuarioId = null } = {}) {
       const fecha = fechaDeMovimiento(fechaPedida, reloj.hoy());
       return uow.ejecutar(async ({ productos: repo, movimientos }) => {
         const productosPorSku = await repo.bloquearPorSkus(clavesDeCarga(filas));
@@ -54,6 +54,7 @@ export function crearCasosCargas({ uow, reloj, lector, productos }) {
         const insertados = await movimientos.insertarVarios({
           tipo,
           fecha,
+          usuarioId,
           items: vista.grupos.map((g) => ({ productoId: g.productoId, cantidad: g.total })),
         });
         const skuPorId = new Map(vista.grupos.map((g) => [g.productoId, g.sku]));

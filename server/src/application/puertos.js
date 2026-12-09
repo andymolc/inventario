@@ -5,6 +5,7 @@
 /**
  * @typedef {object} Reloj
  * @property {() => string} hoy Fecha de hoy (YYYY-MM-DD) en la zona horaria del negocio.
+ * @property {() => Date} ahora Instante actual (vencimiento de sesiones).
  */
 
 /**
@@ -31,9 +32,10 @@
 
 /**
  * @typedef {object} RepositorioMovimientos
- * @property {(m:{productoId:number,tipo:string,cantidad:number,fecha:string}) => Promise<object>} insertar
- * @property {(c:{tipo:string,fecha:string,items:{productoId:number,cantidad:number}[]}) => Promise<object[]>} insertarVarios
- * @property {(productoId:number) => Promise<object[]>} historial
+ * @property {(m:{productoId:number,tipo:string,cantidad:number,fecha:string,usuarioId?:number|null}) => Promise<object>} insertar
+ *   Devuelve el movimiento con `usuario` (nombre del autor o null).
+ * @property {(c:{tipo:string,fecha:string,usuarioId?:number|null,items:{productoId:number,cantidad:number}[]}) => Promise<object[]>} insertarVarios
+ * @property {(productoId:number) => Promise<object[]>} historial  Incluye `usuario` (nombre o null).
  * @property {(productoId:number) => Promise<boolean>} existeParaProducto
  */
 
@@ -61,6 +63,35 @@
  * y devuelve los datos normalizados, o lanza un error de validación.
  * @template T
  * @typedef {(entrada:unknown) => T} ValidadorEntrada
+ */
+
+/**
+ * @typedef {object} RepositorioUsuarios
+ * @property {(nombre:string) => Promise<{id:number,nombre:string,rol:string,hash:string}|null>} buscarPorNombre
+ *   Sin distinguir mayúsculas.
+ * @property {(u:{nombre:string,hash:string,rol:string}) => Promise<{id:number,nombre:string,rol:string}>} crear
+ * @property {() => Promise<number>} contar
+ */
+
+/**
+ * @typedef {object} RepositorioSesiones
+ * @property {(s:{tokenHash:string,usuarioId:number,creadaEn:Date,expiraEn:Date}) => Promise<void>} crear
+ * @property {(tokenHash:string, ahora:Date) => Promise<{id:number,nombre:string,rol:string,expiraEn:Date}|null>} buscarVigente
+ *   Sesión no vencida y su usuario (id del usuario).
+ * @property {(tokenHash:string) => Promise<void>} borrar
+ * @property {(ahora:Date) => Promise<number>} borrarVencidas
+ */
+
+/**
+ * @typedef {object} Hasher
+ * @property {(texto:string) => Promise<string>} hash
+ * @property {(hash:string, texto:string) => Promise<boolean>} verificar  Nunca lanza por una contraseña incorrecta.
+ */
+
+/**
+ * @typedef {object} GeneradorTokens
+ * @property {() => string} nuevo  Token aleatorio para la cookie.
+ * @property {(token:string) => string} huella  Lo que se guarda en la base en lugar del token.
  */
 
 export {};

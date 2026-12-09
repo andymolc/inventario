@@ -11,7 +11,9 @@
     "dev": "concurrently -n server,client -c blue,green \"npm run dev -w server\" \"npm run dev -w client\"",
     "test": "npm test -w server && npm test -w client",
     "migrate": "npm run migrate -w server --",
-    "seed": "npm run seed -w server --"
+    "seed": "npm run seed -w server --",
+    "crear-admin": "npm run crear-admin -w server",
+    "crear-usuario": "npm run crear-usuario -w server"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"

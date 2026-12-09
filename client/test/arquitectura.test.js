@@ -26,8 +26,8 @@ function importsRelativos(archivo) {
 }
 
 describe('arquitectura del cliente', () => {
-  it('existen la capa api y las cuatro features', () => {
-    expect(readdirSync(join(SRC, 'features')).sort()).toEqual(['cargas', 'dashboard', 'movimientos', 'productos']);
+  it('existen la capa api y las features', () => {
+    expect(readdirSync(join(SRC, 'features')).sort()).toEqual(['cargas', 'dashboard', 'movimientos', 'productos', 'sesion']);
     expect(readdirSync(join(SRC, 'api'))).toContain('index.js');
   });
 

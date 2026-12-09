@@ -3,7 +3,11 @@ import multer from 'multer';
 import { MAX_BYTES } from '../../../domain/carga.js';
 import { validacion } from '../../../domain/errores.js';
 
-const subida = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_BYTES, files: 1 } });
+// Un archivo de hasta 2 MB y pocos campos de texto cortos (tipo y fecha).
+const subida = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_BYTES, files: 1, fields: 5, fieldSize: 1024, parts: 7 },
+});
 
 export function rutasCargas({ cargas }, esquemas) {
   const router = Router();
@@ -24,7 +28,7 @@ export function rutasCargas({ cargas }, esquemas) {
 
   router.post('/aplicar', async (req, res) => {
     const datos = esquemas.aplicarCarga.parse(req.body ?? {});
-    res.status(201).json(await cargas.aplicar(datos));
+    res.status(201).json(await cargas.aplicar(datos, { usuarioId: req.usuario.id }));
   });
 
   return router;

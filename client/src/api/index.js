@@ -4,8 +4,9 @@ import { categorias } from './categorias.js';
 import * as dashboard from './dashboard.js';
 import * as movimientos from './movimientos.js';
 import * as productos from './productos.js';
+import * as sesion from './sesion.js';
 
-export { ErrorApi } from './cliente.js';
+export { alNoAutenticado, ErrorApi } from './cliente.js';
 export { URL_PLANTILLA } from './cargas.js';
 
 export const api = {
@@ -22,4 +23,7 @@ export const api = {
   dashboardEstancados: dashboard.dashboardEstancados,
   vistaPreviaCarga: cargas.vistaPreviaCarga,
   aplicarCarga: cargas.aplicarCarga,
+  iniciarSesion: sesion.iniciarSesion,
+  sesionActual: sesion.sesionActual,
+  cerrarSesion: sesion.cerrarSesion,
 };

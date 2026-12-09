@@ -147,6 +147,56 @@ nav a.active {
   color: var(--encabezado-activo);
 }
 
+/* Usuario conectado: nombre, rol y Cerrar sesión */
+.usuario-datos {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.2;
+  min-width: 0;
+}
+
+.usuario-nombre {
+  font-weight: 600;
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.usuario-rol {
+  font-size: 0.75rem;
+  color: var(--encabezado-texto);
+}
+
+.encabezado .boton-salir {
+  padding: var(--espacio-1) var(--espacio-3);
+  background: transparent;
+  color: var(--encabezado-activo);
+  border: 1px solid rgb(255 255 255 / 30%);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.encabezado .boton-salir:hover:not(:disabled) {
+  background: rgb(255 255 255 / 10%);
+}
+
+/* Inicio de sesión */
+.login {
+  max-width: 24rem;
+  margin: var(--espacio-6) auto 0;
+  padding: var(--espacio-5);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-grande);
+  box-shadow: var(--sombra);
+}
+
+.login h2 {
+  margin-top: 0;
+}
+
 .boton-menu {
   display: none;
   align-items: center;
@@ -386,6 +436,12 @@ select[aria-invalid='true'] {
   background: #dcf7e3;
   color: var(--exito);
   border: 1px solid #aee6bd;
+}
+
+.aviso-info {
+  background: var(--acento-suave);
+  color: var(--acento-oscuro);
+  border: 1px solid #c3d6f5;
 }
 
 .nota {
@@ -683,7 +739,13 @@ ul.mensajes {
   .encabezado-usuario {
     order: 1;
     margin-left: auto;
+    min-width: 0;
   }
+
+  .usuario-nombre {
+    max-width: 7rem;
+  }
+
 
   .boton-menu {
     order: 2;

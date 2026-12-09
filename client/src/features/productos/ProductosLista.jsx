@@ -2,8 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../../api/index.js';
 import Aviso from '../../compartido/Aviso.jsx';
+import { PERMISOS, useSesion } from '../../compartido/sesion.js';
 
 export default function ProductosLista() {
+  // El operador solo consulta: sin Nuevo, Editar ni Eliminar (la API también lo impide).
+  const editable = useSesion().puede(PERMISOS.PRODUCTOS_EDITAR);
   const [categorias, setCategorias] = useState([]);
   const [categoriaId, setCategoriaId] = useState('');
   const [productos, setProductos] = useState(null);
@@ -40,9 +43,11 @@ export default function ProductosLista() {
     <section>
       <div className="barra">
         <h2>Productos</h2>
-        <Link className="boton" to="/productos/nuevo">
-          Nuevo producto
-        </Link>
+        {editable && (
+          <Link className="boton" to="/productos/nuevo">
+            Nuevo producto
+          </Link>
+        )}
       </div>
 
       <label className="filtro">
@@ -84,10 +89,14 @@ export default function ProductosLista() {
                   <td className="numero">{p.stock}</td>
                   <td className="acciones">
                     <Link to={`/movimientos?sku=${encodeURIComponent(p.sku)}`}>Movimientos</Link>
-                    <Link to={`/productos/${encodeURIComponent(p.sku)}/editar`}>Editar</Link>
-                    <button type="button" className="enlace peligro" onClick={() => eliminar(p)}>
-                      Eliminar
-                    </button>
+                    {editable && (
+                      <>
+                        <Link to={`/productos/${encodeURIComponent(p.sku)}/editar`}>Editar</Link>
+                        <button type="button" className="enlace peligro" onClick={() => eliminar(p)}>
+                          Eliminar
+                        </button>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))}

@@ -68,6 +68,14 @@ describe('arquitectura del servidor', () => {
     expect(violaciones()).toEqual([]);
   });
 
+  it('hash, tokens y límites solo viven en infrastructure/ e interfaces/', () => {
+    const SEGURIDAD = ['node:crypto', 'crypto', 'argon2', 'bcrypt', 'bcryptjs', 'helmet', 'express-rate-limit'];
+    const indebidos = archivos(SRC)
+      .filter((a) => ['domain', 'application'].includes(capaDe(relative(SRC, a))))
+      .flatMap((a) => importsDe(a).filter((i) => SEGURIDAD.includes(i.especificador)).map((i) => `${relative(SRC, a)} → ${i.especificador}`));
+    expect(indebidos).toEqual([]);
+  });
+
   it('detecta los distintos tipos de import', () => {
     const codigo = `import a from 'pg';\nimport { b } from "../x.js";\nexport { c } from './y.js';\nimport 'z';\nawait import('w');`;
     expect([...codigo.matchAll(PATRON_IMPORT)].map((m) => m[1] ?? m[2] ?? m[3])).toEqual(['pg', '../x.js', './y.js', 'z', 'w']);

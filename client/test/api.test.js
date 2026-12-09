@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { api, ErrorApi } from '../src/api/index.js';
+import { alNoAutenticado, api, ErrorApi } from '../src/api/index.js';
 
 function respuesta(status, cuerpo) {
   return {
@@ -91,5 +91,48 @@ describe('cliente de API: carga masiva', () => {
       codigo: 'CARGA_CON_ERRORES',
       detalles,
     });
+  });
+});
+
+describe('sesión en la capa api', () => {
+  it('iniciarSesion, sesionActual y cerrarSesion usan /api/sesion', async () => {
+    const fetchFalso = vi.fn(async () => respuesta(200, { usuario: { nombre: 'ana' } }));
+    vi.stubGlobal('fetch', fetchFalso);
+    expect(await api.iniciarSesion('ana', 'clave-de-ana')).toEqual({ usuario: { nombre: 'ana' } });
+    await api.sesionActual();
+    expect(fetchFalso.mock.calls[0]).toEqual([
+      '/api/sesion',
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ usuario: 'ana', contrasena: 'clave-de-ana' }) },
+    ]);
+    expect(fetchFalso.mock.calls[1][0]).toBe('/api/sesion');
+    expect(fetchFalso.mock.calls[1][1].method).toBe('GET');
+    vi.stubGlobal('fetch', vi.fn(async () => respuesta(204)));
+    expect(await api.cerrarSesion()).toBeNull();
+    expect(fetch.mock.calls[0][1].method).toBe('DELETE');
+  });
+
+  it('un 401 de una ruta común avisa al suscriptor; el del login no', async () => {
+    const aviso = vi.fn();
+    const quitar = alNoAutenticado(aviso);
+    vi.stubGlobal('fetch', vi.fn(async () => respuesta(401, { error: { codigo: 'NO_AUTENTICADO', mensaje: 'Inicia sesión para continuar' } })));
+    await expect(api.productos()).rejects.toMatchObject({ status: 401, codigo: 'NO_AUTENTICADO' });
+    expect(aviso).toHaveBeenCalledTimes(1);
+
+    await expect(api.iniciarSesion('ana', 'mala')).rejects.toMatchObject({ status: 401 });
+    await expect(api.sesionActual()).rejects.toMatchObject({ status: 401 });
+    expect(aviso).toHaveBeenCalledTimes(1);
+
+    quitar();
+    await expect(api.productos()).rejects.toMatchObject({ status: 401 });
+    expect(aviso).toHaveBeenCalledTimes(1);
+  });
+
+  it('un 403 no avisa de sesión vencida', async () => {
+    const aviso = vi.fn();
+    const quitar = alNoAutenticado(aviso);
+    vi.stubGlobal('fetch', vi.fn(async () => respuesta(403, { error: { codigo: 'SIN_PERMISO', mensaje: 'No tienes permiso para esta acción' } })));
+    await expect(api.eliminarProducto('CAM-001')).rejects.toMatchObject({ status: 403 });
+    expect(aviso).not.toHaveBeenCalled();
+    quitar();
   });
 });

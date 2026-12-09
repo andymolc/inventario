@@ -1,7 +1,7 @@
 // Traducción de errores a respuestas HTTP: { error: { codigo, mensaje, detalles? } }.
 import multer from 'multer';
 import { ZodError } from 'zod';
-import { Conflicto, ErrorDominio, NoEncontrado } from '../../domain/errores.js';
+import { Conflicto, ErrorDominio, NoAutenticado, NoEncontrado, SinPermiso } from '../../domain/errores.js';
 
 // Error propio del borde HTTP, con estado explícito (por ejemplo, un archivo
 // rechazado por multer). Las reglas del negocio lanzan errores del dominio.
@@ -16,6 +16,8 @@ export class ErrorApi extends Error {
 
 // Estado HTTP de un error del dominio, según su tipo.
 export function estadoDe(error) {
+  if (error instanceof NoAutenticado) return 401;
+  if (error instanceof SinPermiso) return 403;
   if (error instanceof NoEncontrado) return 404;
   if (error instanceof Conflicto) return 409;
   return 400;
@@ -29,6 +31,7 @@ const ERRORES_PG = {
   },
   '23505': {
     productos_sku_unico: ['SKU_DUPLICADO', 'Ya existe un producto con ese SKU'],
+    usuarios_nombre_unico: ['USUARIO_EXISTENTE', 'Ya existe un usuario con ese nombre'],
     default: ['CONFLICTO', 'El registro ya existe'],
   },
   '23514': {
@@ -62,6 +65,9 @@ export function erroresSubida(err, req, res, next) {
     if (err.code === 'LIMIT_FILE_SIZE') {
       return next(new ErrorApi(400, 'ARCHIVO_DEMASIADO_GRANDE', 'El archivo supera el máximo de 2 MB'));
     }
+    if (['LIMIT_FIELD_VALUE', 'LIMIT_FIELD_COUNT', 'LIMIT_FIELD_KEY', 'LIMIT_PART_COUNT'].includes(err.code)) {
+      return next(new ErrorApi(400, 'ARCHIVO_INVALIDO', 'El formulario de la carga no es válido'));
+    }
     return next(new ErrorApi(400, 'ARCHIVO_INVALIDO', 'Solo se puede subir un archivo, en el campo "archivo"'));
   }
   return next(err);
@@ -84,6 +90,10 @@ export function manejadorErrores(err, req, res, next) {
   }
   if (err?.type === 'entity.parse.failed') {
     return res.status(400).json(cuerpoError('VALIDACION', 'El cuerpo de la petición no es JSON válido'));
+  }
+  // Otros errores de la petición (por ejemplo, un charset no soportado): sin detalles.
+  if (err?.expose && err.status >= 400 && err.status < 500) {
+    return res.status(err.status).json(cuerpoError('PETICION_INVALIDA', 'La petición no es válida'));
   }
   const pg = ERRORES_PG[err?.code];
   if (pg) {

@@ -6,6 +6,7 @@ import { api } from '../src/api/index.js';
 import App from '../src/App.jsx';
 import { VERSION_APP } from '../src/compartido/version.js';
 import { categoriasDashboard, estancados, rotacion } from './datosDashboard.js';
+import { USUARIO_ADMIN } from './datosSesion.js';
 
 vi.mock('../src/api/index.js', async (importOriginal) => {
   const original = await importOriginal();
@@ -17,6 +18,8 @@ vi.mock('../src/api/index.js', async (importOriginal) => {
       dashboardEstancados: vi.fn(),
       categorias: vi.fn(),
       productos: vi.fn(),
+      sesionActual: vi.fn(),
+      cerrarSesion: vi.fn(),
     },
   };
 });
@@ -28,6 +31,7 @@ beforeEach(() => {
   api.dashboardEstancados.mockImplementation(async (d) => estancados(d));
   api.categorias.mockResolvedValue([]);
   api.productos.mockResolvedValue([]);
+  api.sesionActual.mockResolvedValue({ usuario: USUARIO_ADMIN });
 });
 
 const renderizar = (ruta) =>
@@ -46,7 +50,7 @@ describe('rutas', () => {
   it('Productos lleva a la lista en /productos', async () => {
     const user = userEvent.setup();
     renderizar('/');
-    await user.click(screen.getByRole('link', { name: 'Productos' }));
+    await user.click(await screen.findByRole('link', { name: 'Productos' }));
     expect(await screen.findByRole('heading', { name: 'Productos' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Productos' })).toHaveClass('active');
   });
@@ -58,9 +62,9 @@ describe('rutas', () => {
     expect(screen.getByRole('contentinfo')).toHaveTextContent(`Inventario © 2026 · v${VERSION_APP}`);
   });
 
-  it('la navegación incluye Dashboard, Productos, Movimientos y Carga masiva', () => {
+  it('la navegación incluye Dashboard, Productos, Movimientos y Carga masiva', async () => {
     renderizar('/');
-    const nav = screen.getByRole('navigation');
+    const nav = await screen.findByRole('navigation');
     expect([...nav.querySelectorAll('a')].map((a) => a.textContent)).toEqual([
       'Dashboard',
       'Productos',

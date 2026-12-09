@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
+import { PERMISOS, useSesion } from './sesion.js';
 
-// Secciones de la navegación principal. `end` hace que Dashboard se resalte solo en `/`;
-// las demás se resaltan también en sus subrutas (por ejemplo, /productos/nuevo).
+// Secciones de la navegación principal, con el permiso que exige cada una.
+// `end` hace que Dashboard se resalte solo en `/`; las demás se resaltan también
+// en sus subrutas (por ejemplo, /productos/nuevo).
 const SECCIONES = [
-  { a: '/', texto: 'Dashboard', end: true },
-  { a: '/productos', texto: 'Productos' },
-  { a: '/movimientos', texto: 'Movimientos' },
-  { a: '/cargas', texto: 'Carga masiva' },
+  { a: '/', texto: 'Dashboard', end: true, permiso: PERMISOS.DASHBOARD_VER },
+  { a: '/productos', texto: 'Productos', permiso: PERMISOS.CATALOGO_VER },
+  { a: '/movimientos', texto: 'Movimientos', permiso: PERMISOS.MOVIMIENTOS_REGISTRAR },
+  { a: '/cargas', texto: 'Carga masiva', permiso: PERMISOS.CARGAS_USAR },
 ];
 
 function Logo() {
@@ -35,10 +37,12 @@ function IconoMenu({ abierto }) {
 /**
  * Encabezado fijo: marca, navegación principal (con menú plegable en pantallas angostas)
  * y espacio para el usuario conectado.
- * @param {{ usuario?: import('react').ReactNode }} props  Contenido del espacio del usuario;
- *   sin él, el espacio queda vacío.
+ * @param {{ usuario?: import('react').ReactNode, navegacion?: boolean }} props
+ *   `usuario`: contenido del espacio del usuario (sin él, queda vacío).
+ *   `navegacion`: false en pantallas sin sesión, como el login (sin menú ni enlaces).
  */
-export default function Encabezado({ usuario = null }) {
+export default function Encabezado({ usuario = null, navegacion = true }) {
+  const { puede } = useSesion();
   const [abierto, setAbierto] = useState(false);
   const boton = useRef(null);
   const { pathname } = useLocation();
@@ -70,24 +74,28 @@ export default function Encabezado({ usuario = null }) {
             Inventario
           </Link>
         </h1>
-        <button
-          ref={boton}
-          type="button"
-          className="boton-menu"
-          aria-label="Menú"
-          aria-expanded={abierto}
-          aria-controls="navegacion-principal"
-          onClick={() => setAbierto((valor) => !valor)}
-        >
-          <IconoMenu abierto={abierto} />
-        </button>
-        <nav id="navegacion-principal" aria-label="Principal">
-          {SECCIONES.map(({ a, texto, end }) => (
-            <NavLink key={a} to={a} end={end} onClick={() => setAbierto(false)}>
-              {texto}
-            </NavLink>
-          ))}
-        </nav>
+        {navegacion && (
+          <>
+            <button
+              ref={boton}
+              type="button"
+              className="boton-menu"
+              aria-label="Menú"
+              aria-expanded={abierto}
+              aria-controls="navegacion-principal"
+              onClick={() => setAbierto((valor) => !valor)}
+            >
+              <IconoMenu abierto={abierto} />
+            </button>
+            <nav id="navegacion-principal" aria-label="Principal">
+              {SECCIONES.filter((s) => puede(s.permiso)).map(({ a, texto, end }) => (
+                <NavLink key={a} to={a} end={end} onClick={() => setAbierto(false)}>
+                  {texto}
+                </NavLink>
+              ))}
+            </nav>
+          </>
+        )}
         <div className="encabezado-usuario" data-testid="espacio-usuario">
           {usuario}
         </div>

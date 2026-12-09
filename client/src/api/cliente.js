@@ -10,7 +10,20 @@ export class ErrorApi extends Error {
   }
 }
 
-export async function pedir(ruta, { metodo = 'GET', cuerpo, formulario } = {}) {
+// Un único suscriptor que se entera de que la sesión no es válida (401). Lo registra
+// la feature de sesión para volver al login; la capa api no conoce React.
+let alSinSesion = null;
+export function alNoAutenticado(fn) {
+  alSinSesion = fn;
+  return () => {
+    if (alSinSesion === fn) alSinSesion = null;
+  };
+}
+
+// La cookie de sesión viaja sola: misma origen (proxy de Vite) y fetch usa
+// credentials 'same-origin' por defecto.
+// avisarSinSesion: false en el login, donde un 401 significa credenciales incorrectas.
+export async function pedir(ruta, { metodo = 'GET', cuerpo, formulario, avisarSinSesion = true } = {}) {
   let res;
   try {
     // Con FormData no se fija Content-Type: el navegador agrega el boundary.
@@ -32,6 +45,7 @@ export async function pedir(ruta, { metodo = 'GET', cuerpo, formulario } = {}) {
   }
   if (!res.ok) {
     const error = datos?.error;
+    if (res.status === 401 && avisarSinSesion) alSinSesion?.();
     throw new ErrorApi(res.status, error?.codigo ?? 'ERROR', error?.mensaje ?? `Error ${res.status}`, error?.detalles);
   }
   return datos;

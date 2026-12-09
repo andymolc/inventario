@@ -8,7 +8,9 @@ Sistema de inventario con catálogo de productos por categoría (telas, camisas,
 
 El stock de un producto nunca se edita directamente: empieza en 0 y solo cambia registrando movimientos de **entrada** (carga) o **salida** (descarga). Una salida que dejaría el stock en negativo se rechaza.
 
-La organización del código (capas del backend, features del frontend y sus reglas de dependencia) está en [docs/arquitectura.md](docs/arquitectura.md).
+Se entra con usuario y contraseña. Hay dos roles: **admin** (todo) y **operador** (consulta, registra movimientos y ve el dashboard; no edita ni elimina productos ni hace cargas masivas). Cada movimiento guarda quién lo registró.
+
+La organización del código (capas del backend, features del frontend y sus reglas de dependencia) está en [docs/arquitectura.md](docs/arquitectura.md). Las medidas de seguridad y lo que falta para producción están en [docs/seguridad.md](docs/seguridad.md).
 
 ## Requisitos
 
@@ -55,6 +57,7 @@ La organización del código (capas del backend, features del frontend y sus reg
    | `DATABASE_URL_TEST` | Base de pruebas (se vacía en cada ejecución de tests) | `postgres://usuario@localhost:5432/inventario_test` |
    | `PORT` | Puerto de la API | `3001` |
    | `TZ_NEGOCIO` | Zona horaria que define qué día es "hoy" para los movimientos | `America/Bogota` |
+   | `COOKIE_SEGURA` | Opcional. Cookie de sesión solo por HTTPS; por defecto `true` con `NODE_ENV=production` y `false` en desarrollo | `true` |
 
    Cambia `usuario` por tu usuario de macOS (el que crea Homebrew en PostgreSQL).
 
@@ -64,7 +67,15 @@ La organización del código (capas del backend, features del frontend y sus reg
    npm run migrate
    ```
 
-6. Opcional: cargar datos de ejemplo para ver el dashboard con información (ver [Datos de ejemplo](#datos-de-ejemplo)):
+6. Crear el primer administrador. El comando pide usuario y contraseña (mínimo 10 caracteres) por consola; no hay cuentas por defecto:
+
+   ```bash
+   npm run crear-admin
+   ```
+
+   Para crear operadores (u otros administradores) usa `npm run crear-usuario`, que pide además el rol.
+
+7. Opcional: cargar datos de ejemplo para ver el dashboard con información (ver [Datos de ejemplo](#datos-de-ejemplo)):
 
    ```bash
    npm run seed
@@ -78,10 +89,12 @@ npm run dev
 
 Levanta la API en http://localhost:3001 y la interfaz en http://localhost:5173. Vite reenvía las llamadas a `/api` hacia la API.
 
+Al abrir la interfaz se pide iniciar sesión. La sesión dura 8 horas desde el login; al vencer, la aplicación vuelve a pedir usuario y contraseña. El encabezado muestra el usuario conectado, su rol y el botón **Cerrar sesión**. Cada rol ve solo lo que puede hacer.
+
 - **Dashboard** (`/`): unidades por categoría y total general, alta rotación y productos estancados.
-- **Productos** (`/productos`): listar y filtrar por categoría, crear, editar nombre y categoría, y eliminar. Solo se puede eliminar un producto sin movimientos.
-- **Movimientos** (`/movimientos`): elegir un producto por SKU, ver su stock, registrar entradas y salidas, y ver su historial.
-- **Carga masiva** (`/cargas`): registrar muchas entradas o salidas desde un archivo.
+- **Productos** (`/productos`): listar y filtrar por categoría, crear, editar nombre y categoría, y eliminar (solo admin). Solo se puede eliminar un producto sin movimientos.
+- **Movimientos** (`/movimientos`): elegir un producto por SKU, ver su stock, registrar entradas y salidas, y ver su historial con el usuario que registró cada movimiento ("—" en los anteriores al login).
+- **Carga masiva** (`/cargas`): registrar muchas entradas o salidas desde un archivo (solo admin).
 
 Los movimientos no se editan ni se borran. Para corregir un error, registra un movimiento del tipo contrario.
 
@@ -141,7 +154,7 @@ El sistema no valida el formato del SKU: solo exige que sea único, sin distingu
 npm test
 ```
 
-Ejecuta los tests de la API (contra `inventario_test`, que debe existir) y los del frontend.
+Ejecuta los tests de la API (contra `inventario_test`, que debe existir) y los del frontend. Los tests crean sus propias cuentas (`admin-test` y `operador-test`) con contraseñas aleatorias en cada ejecución.
 
 ## Migraciones
 
@@ -152,8 +165,13 @@ npm run migrate down     # revierte la última migración
 
 ## API
 
+Toda la API exige sesión, salvo el login. Sin sesión responde **401** y, sin el permiso del rol, **403**. La tabla de permisos por ruta está en [docs/seguridad.md](docs/seguridad.md#roles-y-permisos).
+
 | Método | Ruta | Uso |
 |---|---|---|
+| POST | `/api/sesion` | Iniciar sesión `{ usuario, contrasena }`: fija la cookie `sesion` y devuelve `{ usuario: { nombre, rol, permisos } }`. 401 si las credenciales son incorrectas, 429 tras 5 fallos en 15 minutos |
+| GET | `/api/sesion` | Usuario conectado |
+| DELETE | `/api/sesion` | Cerrar sesión (204) |
 | GET | `/api/categorias` | Listar categorías |
 | GET | `/api/productos?categoriaId=` | Listar productos, con filtro opcional |
 | GET | `/api/productos/:sku` | Obtener un producto |
@@ -161,7 +179,7 @@ npm run migrate down     # revierte la última migración
 | PATCH | `/api/productos/:sku` | Editar `{ nombre?, categoriaId? }` |
 | DELETE | `/api/productos/:sku` | Eliminar (409 si tiene movimientos) |
 | GET | `/api/productos/:sku/movimientos` | Historial, del más reciente al más antiguo |
-| POST | `/api/movimientos` | Registrar `{ sku, tipo: "entrada" \| "salida", cantidad, fecha? }` |
+| POST | `/api/movimientos` | Registrar `{ sku, tipo: "entrada" \| "salida", cantidad, fecha? }`; el autor es el usuario de la sesión |
 | GET | `/api/cargas/plantilla` | Descargar `plantilla-carga.csv` |
 | POST | `/api/cargas/vista-previa` | `multipart/form-data` con `archivo`, `tipo` y `fecha?`; devuelve filas, errores, avisos y resumen sin modificar nada |
 | POST | `/api/cargas/aplicar` | Aplicar `{ tipo, fecha?, filas: [{ fila, sku, cantidad }] }` (409 `CARGA_CON_ERRORES` si alguna fila falla) |
@@ -169,4 +187,4 @@ npm run migrate down     # revierte la última migración
 | GET | `/api/dashboard/rotacion?dias=30` | Top 10 de alta rotación |
 | GET | `/api/dashboard/estancados?dias=60` | Productos estancados |
 
-Los errores responden con `{ "error": { "codigo", "mensaje", "detalles"? } }`: 400 para datos inválidos, 404 si no existe el recurso y 409 para conflictos (SKU duplicado, stock insuficiente, producto con movimientos).
+Los errores responden con `{ "error": { "codigo", "mensaje", "detalles"? } }`: 400 para datos inválidos, 401 sin sesión, 403 sin permiso, 404 si no existe el recurso, 409 para conflictos (SKU duplicado, stock insuficiente, producto con movimientos), 413 si el cuerpo es demasiado grande y 429 tras demasiados intentos de login. Un error interno responde 500 sin detalles.

@@ -156,6 +156,7 @@ export default function Movimientos() {
                     <th>Fecha</th>
                     <th>Tipo</th>
                     <th className="numero">Cantidad</th>
+                    <th>Usuario</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -164,6 +165,7 @@ export default function Movimientos() {
                       <td>{m.fecha}</td>
                       <td>{m.tipo}</td>
                       <td className="numero">{m.tipo === 'salida' ? `−${m.cantidad}` : `+${m.cantidad}`}</td>
+                      <td>{m.usuario ?? '—'}</td>
                     </tr>
                   ))}
                 </tbody>
