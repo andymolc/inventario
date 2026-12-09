@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { hoyNegocio } from '../src/config.js';
-import { query } from '../src/db.js';
+import { hoyNegocio } from '../src/infrastructure/reloj.js';
+import { query } from '../src/infrastructure/db/pool.js';
 import { api, crearProducto, registrarMovimiento } from './helpers.js';
 
 async function stockDe(sku) {

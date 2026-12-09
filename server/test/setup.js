@@ -1,5 +1,5 @@
 import { afterAll, beforeEach } from 'vitest';
-import { pool } from '../src/db.js';
+import { pool } from '../src/infrastructure/db/pool.js';
 
 // Cada test parte de una base sin productos ni movimientos.
 // Las categorías iniciales se conservan.

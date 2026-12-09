@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { hoyNegocio } from '../src/config.js';
-import { query } from '../src/db.js';
+import { hoyNegocio } from '../src/infrastructure/reloj.js';
+import { query } from '../src/infrastructure/db/pool.js';
 import { api, CATEGORIA, crearProducto } from './helpers.js';
 
 // Fecha de hace n días respecto de hoy en la zona del negocio.

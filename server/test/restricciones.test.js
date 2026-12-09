@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { query } from '../src/db.js';
+import { query } from '../src/infrastructure/db/pool.js';
 
 describe('restricciones de la base', () => {
   it('rechaza un SKU repetido con otras mayúsculas', async () => {

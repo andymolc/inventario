@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { query } from '../src/db.js';
-import { sembrar } from '../src/seed/sembrar.js';
+import { query } from '../src/infrastructure/db/pool.js';
+import { sembrar } from '../src/infrastructure/seed/sembrar.js';
 import { api, crearProducto } from './helpers.js';
 
 describe('seed de datos de ejemplo', () => {

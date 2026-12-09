@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { api, ErrorApi } from '../src/api.js';
+import { api, ErrorApi } from '../src/api/index.js';
 
 function respuesta(status, cuerpo) {
   return {

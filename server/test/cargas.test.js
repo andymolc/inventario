@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { hoyNegocio } from '../src/config.js';
-import { pool, query } from '../src/db.js';
-import { validarCarga } from '../src/cargas/validar.js';
+import { hoyNegocio } from '../src/infrastructure/reloj.js';
+import { pool, query } from '../src/infrastructure/db/pool.js';
+import { crearCasosCargas } from '../src/application/cargas.js';
+import { crearRepositorios } from '../src/infrastructure/repositorios/index.js';
 import { api, CATEGORIA, crearProducto, registrarMovimiento } from './helpers.js';
 
 async function productoConStock(sku, stock, categoriaId = CATEGORIA.camisas) {
@@ -19,6 +20,10 @@ function vistaPrevia(contenido, { tipo = 'entrada', fecha, nombre = 'carga.csv' 
 }
 
 const fila = (fila, sku, cantidad) => ({ fila, sku, cantidad });
+
+// Validación de cargas: el caso de uso con los repositorios reales.
+const casosCargas = crearCasosCargas({ productos: crearRepositorios(pool).productos });
+const validarCarga = (_db, entrada) => casosCargas.validar(entrada);
 const aplicar = (cuerpo) => api().post('/api/cargas/aplicar').send(cuerpo);
 
 function mañanaNegocio() {

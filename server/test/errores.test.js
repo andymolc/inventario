@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { conflicto, ErrorApi, manejadorErrores } from '../src/errores.js';
+import { conflicto } from '../src/domain/errores.js';
+import { ErrorApi, manejadorErrores } from '../src/interfaces/http/errores.js';
 
 function respuestaFalsa() {
   const res = {};

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { query } from '../src/db.js';
+import { query } from '../src/infrastructure/db/pool.js';
 import { api, CATEGORIA, crearProducto } from './helpers.js';
 
 describe('Alta de producto', () => {

@@ -2,11 +2,11 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { api } from '../src/api.js';
-import ProductoForm from '../src/pages/ProductoForm.jsx';
+import { api } from '../src/api/index.js';
+import ProductoForm from '../src/features/productos/ProductoForm.jsx';
 import { camisa, categorias, errorApi } from './datos.js';
 
-vi.mock('../src/api.js', async (importOriginal) => {
+vi.mock('../src/api/index.js', async (importOriginal) => {
   const original = await importOriginal();
   return {
     ...original,

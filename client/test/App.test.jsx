@@ -2,11 +2,11 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { api } from '../src/api.js';
+import { api } from '../src/api/index.js';
 import App from '../src/App.jsx';
 import { categoriasDashboard, estancados, rotacion } from './datosDashboard.js';
 
-vi.mock('../src/api.js', async (importOriginal) => {
+vi.mock('../src/api/index.js', async (importOriginal) => {
   const original = await importOriginal();
   return {
     ...original,

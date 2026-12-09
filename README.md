@@ -8,6 +8,8 @@ Sistema de inventario con catálogo de productos por categoría (telas, camisas,
 
 El stock de un producto nunca se edita directamente: empieza en 0 y solo cambia registrando movimientos de **entrada** (carga) o **salida** (descarga). Una salida que dejaría el stock en negativo se rechaza.
 
+La organización del código (capas del backend, features del frontend y sus reglas de dependencia) está en [docs/arquitectura.md](docs/arquitectura.md).
+
 ## Requisitos
 
 - Node.js 22 o superior

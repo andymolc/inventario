@@ -1,4 +1,4 @@
-import { ErrorApi } from '../src/api.js';
+import { ErrorApi } from '../src/api/index.js';
 
 export const categorias = [
   { id: 1, nombre: 'telas' },

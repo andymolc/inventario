@@ -2,11 +2,11 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { api } from '../src/api.js';
-import CargaMasiva from '../src/pages/CargaMasiva.jsx';
+import { api } from '../src/api/index.js';
+import CargaMasiva from '../src/features/cargas/CargaMasiva.jsx';
 import { errorApi } from './datos.js';
 
-vi.mock('../src/api.js', async (importOriginal) => {
+vi.mock('../src/api/index.js', async (importOriginal) => {
   const original = await importOriginal();
   return { ...original, api: { vistaPreviaCarga: vi.fn(), aplicarCarga: vi.fn() } };
 });

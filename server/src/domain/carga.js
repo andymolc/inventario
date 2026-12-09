@@ -1,0 +1,112 @@
+// Validación de una carga masiva: reglas puras, sin acceso a datos.
+// La comparten la vista previa y la aplicación.
+import { cantidadValida, MAX_ENTERO } from './movimiento.js';
+import { claveSku, normalizarSku } from './producto.js';
+
+// Límites de una carga masiva.
+export const MAX_FILAS = 5000;
+export const MAX_BYTES = 2 * 1024 * 1024;
+
+const error = (codigo, mensaje, extra = {}) => ({ codigo, mensaje, ...extra });
+
+// Claves (SKU en minúsculas) de las filas con SKU no vacío, sin repetir.
+export function clavesDeCarga(filas) {
+  return [...new Set(filas.map((f) => claveSku(f.sku)).filter((c) => c !== ''))];
+}
+
+/**
+ * Valida las filas de una carga.
+ * - productosPorSku: Map de clave de SKU → { id, sku, nombre, stock } con los productos existentes.
+ * Devuelve { filas, resumen, grupos }, donde grupos tiene un elemento por SKU
+ * con { productoId, sku, total, delta } para registrar un movimiento por SKU.
+ */
+export function validarFilasCarga({ tipo, filas, productosPorSku }) {
+  const resultado = filas.map((f) => ({
+    fila: f.fila,
+    sku: normalizarSku(f.sku),
+    cantidad: f.cantidad,
+    errores: [],
+    avisos: [],
+  }));
+
+  // 1. Validaciones por fila y agrupación por SKU.
+  const grupos = new Map();
+  for (const fila of resultado) {
+    const cantidad = cantidadValida(fila.cantidad);
+    if (cantidad === null) {
+      fila.errores.push(error('CANTIDAD_INVALIDA', 'La cantidad debe ser un número entero mayor que 0'));
+    } else {
+      fila.cantidad = cantidad;
+    }
+    if (fila.sku === '') {
+      fila.errores.push(error('SKU_VACIO', 'El SKU está vacío'));
+      continue;
+    }
+    const clave = claveSku(fila.sku);
+    if (!grupos.has(clave)) grupos.set(clave, { filas: [], total: 0 });
+    const grupo = grupos.get(clave);
+    grupo.filas.push(fila);
+    if (cantidad !== null) grupo.total += cantidad;
+  }
+
+  // 2. Validaciones por SKU: existencia, repetidos y stock contra el total.
+  const gruposValidos = [];
+  for (const [clave, grupo] of grupos) {
+    const producto = productosPorSku.get(clave);
+    const repetido = grupo.filas.length > 1;
+    if (repetido) {
+      const numeros = grupo.filas.map((f) => f.fila);
+      const aviso = error(
+        'SKU_REPETIDO',
+        `SKU repetido en las filas ${numeros.join(', ')}: se suman ${grupo.total} unidades en un solo movimiento`,
+        { filas: numeros, total: grupo.total },
+      );
+      for (const f of grupo.filas) f.avisos.push(aviso);
+    }
+
+    if (!producto) {
+      for (const f of grupo.filas) f.errores.push(error('SKU_INEXISTENTE', 'SKU inexistente'));
+      continue;
+    }
+
+    const delta = tipo === 'salida' ? -grupo.total : grupo.total;
+    const resultante = producto.stock + delta;
+    let errorStock = null;
+    if (resultante < 0) {
+      errorStock = error(
+        'STOCK_INSUFICIENTE',
+        repetido
+          ? `Stock insuficiente: el total del SKU es ${grupo.total} y hay ${producto.stock} disponibles`
+          : `Stock insuficiente: hay ${producto.stock} disponibles`,
+        { disponible: producto.stock, total: grupo.total },
+      );
+    } else if (resultante > MAX_ENTERO) {
+      errorStock = error('STOCK_FUERA_DE_RANGO', 'El stock resultante supera el máximo permitido');
+    }
+
+    for (const f of grupo.filas) {
+      f.producto = { sku: producto.sku, nombre: producto.nombre };
+      f.stockActual = producto.stock;
+      if (errorStock) {
+        if (typeof f.cantidad === 'number') f.errores.push(errorStock);
+      } else {
+        f.stockResultante = resultante;
+      }
+    }
+    if (!errorStock && grupo.filas.every((f) => f.errores.length === 0)) {
+      gruposValidos.push({ productoId: producto.id, sku: producto.sku, total: grupo.total, delta });
+    }
+  }
+
+  const validas = resultado.filter((f) => f.errores.length === 0);
+  return {
+    filas: resultado,
+    resumen: {
+      validas: validas.length,
+      conErrores: resultado.length - validas.length,
+      unidades: validas.reduce((suma, f) => suma + f.cantidad, 0),
+      movimientos: gruposValidos.length,
+    },
+    grupos: gruposValidos,
+  };
+}

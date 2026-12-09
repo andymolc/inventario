@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { config } from '../src/config.js';
-import { conTransaccion, query } from '../src/db.js';
+import { config } from '../src/infrastructure/config.js';
+import { conTransaccion, query } from '../src/infrastructure/db/pool.js';
 
 describe('base de datos de pruebas', () => {
   it('usa DATABASE_URL_TEST', () => {

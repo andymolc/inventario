@@ -1,4 +1,4 @@
-import { config } from './config.js';
+import { config } from './infrastructure/config.js';
 import { createApp } from './app.js';
 
 const app = createApp();

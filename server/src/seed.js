@@ -1,8 +1,8 @@
 // Uso: npm run seed [-- --reset]
 // Carga datos de ejemplo en la base de desarrollo (DATABASE_URL).
-import { config } from './config.js';
-import { pool } from './db.js';
-import { sembrar } from './seed/sembrar.js';
+import { config } from './infrastructure/config.js';
+import { pool } from './infrastructure/db/pool.js';
+import { sembrar } from './infrastructure/seed/sembrar.js';
 
 const entorno = process.env.NODE_ENV;
 if (entorno === 'test' || entorno === 'production') {

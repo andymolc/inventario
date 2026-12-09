@@ -1,6 +1,6 @@
 // Uso: npm run migrate [up|down] [cantidad]
-import { config } from './config.js';
-import { migrar } from './migraciones.js';
+import { config } from './infrastructure/config.js';
+import { migrar } from './infrastructure/db/migraciones.js';
 
 const [direction = 'up', cantidad] = process.argv.slice(2);
 if (!['up', 'down'].includes(direction)) {

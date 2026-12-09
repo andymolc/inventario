@@ -1,6 +1,6 @@
 import ExcelJS from 'exceljs';
 import { describe, expect, it } from 'vitest';
-import { leerArchivo, MAX_FILAS } from '../src/cargas/leerArchivo.js';
+import { leerArchivo, MAX_FILAS } from '../src/infrastructure/archivos/leerArchivo.js';
 
 const csv = (texto) => Buffer.from(texto, 'utf8');
 
@@ -73,7 +73,7 @@ describe('leerArchivo: Excel', () => {
 
   it('rechaza un .xlsx que no es un Excel válido', async () => {
     await expect(leerArchivo(csv('sku,cantidad\nA,1'), 'carga.xlsx')).rejects.toMatchObject({
-      status: 400,
+      name: 'ErrorValidacion',
       codigo: 'ARCHIVO_INVALIDO',
     });
   });
@@ -82,7 +82,7 @@ describe('leerArchivo: Excel', () => {
 describe('leerArchivo: rechazos', () => {
   it('faltan columnas', async () => {
     await expect(leerArchivo(csv('sku,precio\nCAM-001,10\n'), 'carga.csv')).rejects.toMatchObject({
-      status: 400,
+      name: 'ErrorValidacion',
       codigo: 'COLUMNAS_FALTANTES',
       message: expect.stringContaining('sku y cantidad'),
     });

@@ -1,9 +1,9 @@
 import { NavLink, Route, Routes } from 'react-router';
-import CargaMasiva from './pages/CargaMasiva.jsx';
-import Dashboard from './pages/Dashboard.jsx';
-import Movimientos from './pages/Movimientos.jsx';
-import ProductoForm from './pages/ProductoForm.jsx';
-import ProductosLista from './pages/ProductosLista.jsx';
+import CargaMasiva from './features/cargas/CargaMasiva.jsx';
+import Dashboard from './features/dashboard/Dashboard.jsx';
+import Movimientos from './features/movimientos/Movimientos.jsx';
+import ProductoForm from './features/productos/ProductoForm.jsx';
+import ProductosLista from './features/productos/ProductosLista.jsx';
 
 export default function App() {
   return (
