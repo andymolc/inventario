@@ -7,6 +7,7 @@
 ## Flujo con Jira
 
 - Proyecto Jira: **IN** (Inventario) en `niriun.atlassian.net`. Nunca crees ni modifiques issues en otros proyectos.
+- **Épica activa:** IN-7 "Inventario v2". La épica anterior, IN-1 "Inventario v1", está cerrada.
 - **Al hacer `/openspec-propose`:** crea una Historia en IN, dentro de la épica activa, con:
   - el resumen del `proposal.md`;
   - criterios de aceptación tomados de los escenarios de las specs (máximo 6);
