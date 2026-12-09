@@ -14,7 +14,7 @@
   - el enlace a `openspec/changes/<cambio>` en GitHub;
   - estado "Por hacer".
 
-  Pídeme confirmación antes de crearla. Después anota la clave (`IN-x`) en el `proposal.md`.
+  Pídeme confirmación antes de crearla. Después anota la clave (`IN-x`) en el `proposal.md`. Si es la primera historia de la épica, pasa la épica a "En curso".
 - **Al iniciar `/openspec-apply-change`:** pasa la historia a "En curso".
 - **Cuando los tests pasen y falte mi prueba manual:** pasa la historia a "Pruebas".
 - **Al hacer `/openspec-archive-change`:** comenta en la historia un resumen de lo construido, con el enlace al archivo, y pásala a "Listo".
