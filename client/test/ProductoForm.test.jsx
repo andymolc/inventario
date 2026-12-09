@@ -1,0 +1,100 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { api } from '../src/api.js';
+import ProductoForm from '../src/pages/ProductoForm.jsx';
+import { camisa, categorias, errorApi } from './datos.js';
+
+vi.mock('../src/api.js', async (importOriginal) => {
+  const original = await importOriginal();
+  return {
+    ...original,
+    api: { categorias: vi.fn(), producto: vi.fn(), crearProducto: vi.fn(), editarProducto: vi.fn() },
+  };
+});
+
+function renderizar(ruta) {
+  return render(
+    <MemoryRouter initialEntries={[ruta]}>
+      <Routes>
+        <Route path="/" element={<p>Lista de productos</p>} />
+        <Route path="/productos/nuevo" element={<ProductoForm />} />
+        <Route path="/productos/:sku/editar" element={<ProductoForm />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  api.categorias.mockResolvedValue(categorias);
+  api.producto.mockResolvedValue(camisa);
+});
+
+describe('ProductoForm: alta', () => {
+  it('crea el producto con SKU, nombre y categoría, sin stock', async () => {
+    const user = userEvent.setup();
+    api.crearProducto.mockResolvedValue({ ...camisa, stock: 0 });
+    renderizar('/productos/nuevo');
+    await screen.findByRole('option', { name: 'camisas' });
+    expect(screen.queryByLabelText(/stock/i)).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('SKU'), 'CAM-001');
+    await user.type(screen.getByLabelText('Nombre'), 'Camisa Oxford blanca');
+    await user.selectOptions(screen.getByLabelText('Categoría'), 'camisas');
+    await user.click(screen.getByRole('button', { name: 'Crear producto' }));
+
+    expect(api.crearProducto).toHaveBeenCalledWith({ sku: 'CAM-001', nombre: 'Camisa Oxford blanca', categoriaId: 2 });
+    expect(await screen.findByText('Lista de productos')).toBeInTheDocument();
+  });
+
+  it('muestra el error de SKU duplicado y conserva lo ingresado', async () => {
+    const user = userEvent.setup();
+    api.crearProducto.mockRejectedValue(errorApi(409, 'SKU_DUPLICADO', 'Ya existe un producto con SKU CAM-001'));
+    renderizar('/productos/nuevo');
+    await screen.findByRole('option', { name: 'camisas' });
+    await user.type(screen.getByLabelText('SKU'), 'CAM-001');
+    await user.type(screen.getByLabelText('Nombre'), 'Camisa');
+    await user.selectOptions(screen.getByLabelText('Categoría'), 'camisas');
+    await user.click(screen.getByRole('button', { name: 'Crear producto' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ya existe un producto con SKU CAM-001');
+    expect(screen.getByLabelText('SKU')).toHaveValue('CAM-001');
+  });
+
+  it('marca el campo con error de validación', async () => {
+    const user = userEvent.setup();
+    api.crearProducto.mockRejectedValue(
+      errorApi(400, 'VALIDACION', 'El nombre es obligatorio', [{ campo: 'nombre', mensaje: 'El nombre es obligatorio' }]),
+    );
+    renderizar('/productos/nuevo');
+    await screen.findByRole('option', { name: 'camisas' });
+    await user.click(screen.getByRole('button', { name: 'Crear producto' }));
+    await screen.findByRole('alert');
+    expect(screen.getByLabelText('Nombre')).toHaveAttribute('aria-invalid', 'true');
+  });
+});
+
+describe('ProductoForm: edición', () => {
+  it('no permite cambiar el SKU ni el stock', async () => {
+    renderizar('/productos/CAM-001/editar');
+    expect(await screen.findByDisplayValue('Camisa Oxford blanca')).toBeInTheDocument();
+    expect(screen.getByLabelText('SKU')).toHaveValue('CAM-001');
+    expect(screen.getByLabelText('SKU')).toBeDisabled();
+    expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/stock/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/solo cambia registrando movimientos/)).toBeInTheDocument();
+  });
+
+  it('envía solo nombre y categoría al guardar', async () => {
+    const user = userEvent.setup();
+    api.editarProducto.mockResolvedValue(camisa);
+    renderizar('/productos/CAM-001/editar');
+    const nombre = await screen.findByDisplayValue('Camisa Oxford blanca');
+    await user.clear(nombre);
+    await user.type(nombre, 'Camisa Oxford celeste');
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    expect(api.editarProducto).toHaveBeenCalledWith('CAM-001', { nombre: 'Camisa Oxford celeste', categoriaId: 2 });
+  });
+});

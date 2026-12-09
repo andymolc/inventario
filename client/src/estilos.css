@@ -1,0 +1,230 @@
+:root {
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: #1f2328;
+  background: #f6f7f9;
+  --borde: #d0d7de;
+  --acento: #1f6feb;
+  --peligro: #cf222e;
+  --exito: #1a7f37;
+}
+
+body {
+  margin: 0;
+}
+
+.app {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 1rem 1.5rem 3rem;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--borde);
+  margin-bottom: 1.5rem;
+}
+
+header h1 {
+  font-size: 1.25rem;
+}
+
+nav {
+  display: flex;
+  gap: 1rem;
+}
+
+nav a {
+  color: inherit;
+  text-decoration: none;
+  padding: 0.25rem 0;
+}
+
+nav a.active {
+  border-bottom: 2px solid var(--acento);
+  font-weight: 600;
+}
+
+.barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+  border: 1px solid var(--borde);
+}
+
+th,
+td {
+  text-align: left;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--borde);
+}
+
+th {
+  background: #eef1f4;
+  font-weight: 600;
+}
+
+.numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.acciones {
+  display: flex;
+  gap: 0.75rem;
+}
+
+a {
+  color: var(--acento);
+}
+
+button,
+.boton {
+  font: inherit;
+  background: var(--acento);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 0.45rem 0.9rem;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+button.enlace {
+  background: none;
+  color: var(--acento);
+  padding: 0;
+  text-decoration: underline;
+}
+
+button.peligro {
+  color: var(--peligro);
+}
+
+.filtro {
+  display: inline-block;
+  margin-bottom: 1rem;
+}
+
+.formulario {
+  display: grid;
+  gap: 1rem;
+  max-width: 420px;
+  background: white;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  padding: 1.25rem;
+}
+
+.campo {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.campo label {
+  font-weight: 600;
+}
+
+.campo small {
+  font-weight: normal;
+  color: #57606a;
+}
+
+input,
+select {
+  font: inherit;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+}
+
+input[aria-invalid='true'],
+select[aria-invalid='true'] {
+  border-color: var(--peligro);
+}
+
+.campo small.error-campo {
+  color: var(--peligro);
+}
+
+.botones {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.aviso {
+  padding: 0.6rem 0.8rem;
+  border-radius: 6px;
+}
+
+.aviso-error {
+  background: #ffebe9;
+  color: var(--peligro);
+  border: 1px solid #ffcecb;
+}
+
+.aviso-exito {
+  background: #dafbe1;
+  color: var(--exito);
+  border: 1px solid #aceebb;
+}
+
+.nota {
+  color: #57606a;
+  font-size: 0.9rem;
+}
+
+.radios {
+  display: flex;
+  gap: 1rem;
+  font-weight: normal;
+}
+
+.radios label {
+  display: flex;
+  gap: 0.3rem;
+  font-weight: normal;
+}
+
+.resumen-producto {
+  background: #eef1f4;
+  border-radius: 6px;
+  padding: 0.6rem 0.8rem;
+}
+
+.dos-columnas {
+  display: grid;
+  grid-template-columns: minmax(300px, 420px) 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 760px) {
+  .dos-columnas {
+    grid-template-columns: 1fr;
+  }
+}
+
+fieldset.radios {
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+fieldset.radios legend {
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+}
