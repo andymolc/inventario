@@ -18,4 +18,4 @@
 - **Al iniciar `/openspec-apply-change`:** pasa la historia a "En curso".
 - **Cuando los tests pasen y falte mi prueba manual:** pasa la historia a "Pruebas".
 - **Al hacer `/openspec-archive-change`:** comenta en la historia un resumen de lo construido, con el enlace al archivo, y pásala a "Listo".
-- Usa la clave en los nombres de rama y en los commits, por ejemplo la rama `IN-7-nombre-cambio` y el commit `IN-7: ...`.
+- Usa la clave en los nombres de rama y en los commits, por ejemplo la rama `IN-12-nombre-cambio` y el commit `IN-12: ...`.
