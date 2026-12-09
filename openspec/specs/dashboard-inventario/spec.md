@@ -7,7 +7,7 @@ Da una vista general del inventario como página de inicio: unidades por categor
 ## Requirements
 
 ### Requirement: Dashboard como página de inicio
-La interfaz SHALL mostrar el dashboard al abrir la aplicación en la ruta `/`. La lista de productos SHALL quedar en `/productos`, y la navegación SHALL incluir Dashboard, Productos, Movimientos y Carga masiva.
+La interfaz SHALL mostrar el dashboard al abrir la aplicación en la ruta `/`. La lista de productos SHALL quedar en `/productos`. La navegación SHALL incluir, de Dashboard, Productos, Movimientos y Carga masiva, las secciones que el rol del usuario permite: el admin ve las cuatro y el operador no ve Carga masiva.
 
 #### Scenario: Abrir la aplicación
 - **WHEN** el usuario abre la aplicación en `/`
@@ -16,6 +16,10 @@ La interfaz SHALL mostrar el dashboard al abrir la aplicación en la ruta `/`. L
 #### Scenario: Ir a productos
 - **WHEN** el usuario elige Productos en la navegación
 - **THEN** ve la lista de productos en `/productos`
+
+#### Scenario: Navegación según el rol
+- **WHEN** un operador abre la aplicación
+- **THEN** la navegación incluye Dashboard, Productos y Movimientos, y no Carga masiva
 
 ### Requirement: Unidades por categoría y total general
 El dashboard SHALL mostrar, para cada una de las categorías telas, camisas, pantalones, zapatos y sombreros, la suma del stock actual de sus productos, en una tarjeta por categoría y en un gráfico de barras, además del total general de unidades. Una categoría sin productos muestra 0.
