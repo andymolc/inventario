@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { hoyNegocio } from '../src/infrastructure/reloj.js';
 import { query } from '../src/infrastructure/db/pool.js';
-import { api, CATEGORIA, crearProducto } from './helpers.js';
+import { api, apiComo, apiSinSesion, CATEGORIA, crearProducto, registrarMovimiento } from './helpers.js';
 
 // Fecha de hace n días respecto de hoy en la zona del negocio.
 function haceDias(n) {
@@ -152,5 +152,46 @@ describe('GET /api/dashboard/estancados', () => {
 
   it('días fuera de rango: 400', async () => {
     expect((await api().get('/api/dashboard/estancados?dias=400')).status).toBe(400);
+  });
+});
+
+describe('GET /api/dashboard/reabastecer', () => {
+  async function conStock(sku, stock, stockMinimo) {
+    await crearProducto({ sku, nombre: `Producto ${sku}`, categoriaId: CATEGORIA.zapatos, stockMinimo });
+    if (stock > 0) await registrarMovimiento({ sku, tipo: 'entrada', cantidad: stock });
+  }
+
+  it('el operador recibe la lista en orden de urgencia y el total', async () => {
+    await conStock('C-1', 9, 10);
+    await conStock('A-1', 0, 5);
+    await conStock('B-1', 2, 10);
+    await conStock('OK-1', 6, 5);
+    await conStock('SIN-1', 0, null);
+    const res = await apiComo('operador').get('/api/dashboard/reabastecer');
+    expect(res.status).toBe(200);
+    expect(res.body.total).toBe(3);
+    expect(res.body.productos).toEqual([
+      { sku: 'A-1', nombre: 'Producto A-1', categoria: 'zapatos', stock: 0, stockMinimo: 5, faltantes: 5 },
+      { sku: 'B-1', nombre: 'Producto B-1', categoria: 'zapatos', stock: 2, stockMinimo: 10, faltantes: 8 },
+      { sku: 'C-1', nombre: 'Producto C-1', categoria: 'zapatos', stock: 9, stockMinimo: 10, faltantes: 1 },
+    ]);
+  });
+
+  it('nada por reabastecer: total 0', async () => {
+    await conStock('OK-1', 6, 5);
+    expect((await api().get('/api/dashboard/reabastecer')).body).toEqual({ total: 0, productos: [] });
+  });
+
+  it('una entrada que supera el mínimo saca al producto de la lista', async () => {
+    await conStock('B-1', 2, 10);
+    expect((await api().get('/api/dashboard/reabastecer')).body.total).toBe(1);
+    await registrarMovimiento({ sku: 'B-1', tipo: 'entrada', cantidad: 9 });
+    expect((await api().get('/api/dashboard/reabastecer')).body.total).toBe(0);
+  });
+
+  it('sin sesión: 401 NO_AUTENTICADO', async () => {
+    const res = await apiSinSesion().get('/api/dashboard/reabastecer');
+    expect(res.status).toBe(401);
+    expect(res.body.error.codigo).toBe('NO_AUTENTICADO');
   });
 });

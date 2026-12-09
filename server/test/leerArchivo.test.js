@@ -130,3 +130,38 @@ describe('leerArchivo: rechazos', () => {
     await expect(leerArchivo(grande, 'carga.csv')).rejects.toMatchObject({ codigo: 'ARCHIVO_DEMASIADO_GRANDE' });
   });
 });
+
+describe('leerArchivo: columna opcional de stock mínimo', () => {
+  it('lee "Stock Minimo" en un CSV; la celda vacía queda como texto vacío', async () => {
+    const r = await leerArchivo(csv('sku,cantidad,Stock Minimo\nCAM-001,10,4\nZAP-001,3,\n'), 'carga.csv');
+    expect(r.filas).toEqual([
+      { fila: 2, sku: 'CAM-001', cantidad: '10', stockMinimo: '4' },
+      { fila: 3, sku: 'ZAP-001', cantidad: '3', stockMinimo: '' },
+    ]);
+  });
+
+  it('acepta "stock_minimo" y "Stock mínimo" en cualquier posición', async () => {
+    const r1 = await leerArchivo(csv('stock_minimo;sku;cantidad\n7;CAM-001;1\n'), 'carga.csv');
+    expect(r1.filas[0]).toMatchObject({ sku: 'CAM-001', stockMinimo: '7' });
+    const r2 = await leerArchivo(csv('sku,cantidad,Stock mínimo\nCAM-001,1,0\n'), 'carga.csv');
+    expect(r2.filas[0].stockMinimo).toBe('0');
+  });
+
+  it('lee stock_minimo de un .xlsx como número', async () => {
+    const buffer = await xlsx([
+      ['sku', 'cantidad', 'stock_minimo'],
+      ['CAM-001', 10, 8],
+      ['ZAP-001', 2, null],
+    ]);
+    const r = await leerArchivo(buffer, 'carga.xlsx');
+    expect(r.filas).toEqual([
+      { fila: 2, sku: 'CAM-001', cantidad: 10, stockMinimo: 8 },
+      { fila: 3, sku: 'ZAP-001', cantidad: 2, stockMinimo: '' },
+    ]);
+  });
+
+  it('sin la columna, las filas no traen stockMinimo', async () => {
+    const r = await leerArchivo(csv('sku,cantidad\nCAM-001,1\n'), 'carga.csv');
+    expect(r.filas[0]).not.toHaveProperty('stockMinimo');
+  });
+});

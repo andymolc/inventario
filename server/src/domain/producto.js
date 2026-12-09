@@ -1,6 +1,7 @@
 // Entidad Producto y reglas del SKU.
 import { conflicto, invalido } from './errores.js';
 import { cantidadValida, delta, MAX_ENTERO } from './movimiento.js';
+import { normalizarStockMinimo, porReabastecer } from './reabastecimiento.js';
 
 export const normalizarSku = (sku) => String(sku ?? '').trim();
 export const normalizarNombre = (nombre) => String(nombre ?? '').trim();
@@ -10,21 +11,44 @@ export const claveSku = (sku) => normalizarSku(sku).toLowerCase();
 export const mismoSku = (a, b) => claveSku(a) === claveSku(b);
 
 export class Producto {
-  constructor({ id, sku, nombre, categoriaId, categoria, stock = 0 }) {
+  constructor({ id, sku, nombre, categoriaId, categoria, stock = 0, stockMinimo = null }) {
     this.id = id;
     this.sku = sku;
     this.nombre = nombre;
     this.categoriaId = categoriaId;
     this.categoria = categoria;
     this.stock = stock;
+    this.stockMinimo = stockMinimo;
   }
 
-  // Datos de un producto nuevo: SKU y nombre obligatorios, stock inicial 0.
-  static nuevo({ sku, nombre, categoriaId }) {
-    const datos = { sku: normalizarSku(sku), nombre: normalizarNombre(nombre), categoriaId, stock: 0 };
+  // Datos de un producto nuevo: SKU y nombre obligatorios, stock inicial 0 y mínimo opcional.
+  static nuevo({ sku, nombre, categoriaId, stockMinimo = null }) {
+    const datos = {
+      sku: normalizarSku(sku),
+      nombre: normalizarNombre(nombre),
+      categoriaId,
+      stock: 0,
+      stockMinimo: normalizarStockMinimo(stockMinimo),
+    };
     if (datos.sku === '') throw invalido('VALIDACION', 'El SKU no puede estar vacío');
     if (datos.nombre === '') throw invalido('VALIDACION', 'El nombre no puede estar vacío');
     return new Producto(datos);
+  }
+
+  // Está por reabastecer si tiene mínimo y su stock está en o por debajo de él.
+  get porReabastecer() {
+    return porReabastecer(this);
+  }
+
+  // Fija o quita (null) el stock mínimo. No cambia el stock.
+  fijarStockMinimo(valor) {
+    this.stockMinimo = normalizarStockMinimo(valor);
+    return this.stockMinimo;
+  }
+
+  // La API devuelve también si el producto está por reabastecer.
+  toJSON() {
+    return { ...this, porReabastecer: this.porReabastecer };
   }
 
   // Aplica un movimiento al stock. El stock nunca queda negativo.

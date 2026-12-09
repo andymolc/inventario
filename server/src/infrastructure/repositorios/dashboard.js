@@ -48,5 +48,14 @@ export function crearRepositorioDashboard(db) {
       );
       return rows;
     },
+
+    // Productos con mínimo y stock en o por debajo de él. El orden por urgencia lo da el dominio.
+    async reabastecer() {
+      const { rows } = await db.query(`
+    SELECT p.sku, p.nombre, c.nombre AS categoria, p.stock, p.stock_minimo AS "stockMinimo"
+    FROM productos p JOIN categorias c ON c.id = p.categoria_id
+    WHERE p.stock_minimo IS NOT NULL AND p.stock <= p.stock_minimo`);
+      return rows;
+    },
   };
 }

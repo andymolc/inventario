@@ -77,16 +77,22 @@ export default function ProductosLista() {
                 <th>Nombre</th>
                 <th>Categoría</th>
                 <th className="numero">Stock</th>
+                <th className="numero">Mínimo</th>
                 <th>Acciones</th>
               </tr>
             </thead>
             <tbody>
               {productos.map((p) => (
-                <tr key={p.id}>
+                // Por reabastecer: fila en rojo y una etiqueta de texto (el color no es la única señal).
+                <tr key={p.id} className={p.porReabastecer ? 'fila-alerta' : undefined}>
                   <td>{p.sku}</td>
                   <td>{p.nombre}</td>
                   <td>{p.categoria}</td>
                   <td className="numero">{p.stock}</td>
+                  <td className="numero">
+                    <span>{p.stockMinimo ?? ''}</span>
+                    {p.porReabastecer && <span className="etiqueta-alerta">Por reabastecer</span>}
+                  </td>
                   <td className="acciones">
                     <Link to={`/movimientos?sku=${encodeURIComponent(p.sku)}`}>Movimientos</Link>
                     {editable && (

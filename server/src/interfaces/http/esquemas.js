@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { MAX_FILAS } from '../../domain/carga.js';
 import { esFechaReal, FORMATO_FECHA } from '../../domain/fecha.js';
 import { MAX_ENTERO, TIPOS } from '../../domain/movimiento.js';
+import { MENSAJE_MINIMO_INVALIDO } from '../../domain/reabastecimiento.js';
 
 /** @param {import('../../application/puertos.js').Reloj} reloj */
 export function crearEsquemas(reloj) {
@@ -27,15 +28,27 @@ export function crearEsquemas(reloj) {
     .int({ error: 'La categoría no es válida' })
     .positive({ error: 'La categoría no es válida' });
 
+  // Stock mínimo opcional: entero >= 0, o null para "sin mínimo".
+  const stockMinimo = z
+    .number({ error: MENSAJE_MINIMO_INVALIDO })
+    .int({ error: MENSAJE_MINIMO_INVALIDO })
+    .min(0, { error: MENSAJE_MINIMO_INVALIDO })
+    .max(MAX_ENTERO, { error: 'El stock mínimo es demasiado grande' })
+    .nullable()
+    .optional();
+
   const alta = z.object({
     sku: textoObligatorio('El SKU'),
     nombre: textoObligatorio('El nombre'),
     categoriaId: z.preprocess((v) => (v === '' || v === null ? undefined : v), categoriaId),
+    stockMinimo,
   });
 
+  // stockMinimo ausente no cambia el mínimo; null lo quita.
   const edicion = z.object({
     nombre: textoObligatorio('El nombre').optional(),
     categoriaId: categoriaId.optional(),
+    stockMinimo,
   });
 
   const cantidadMovimiento = z
@@ -67,6 +80,8 @@ export function crearEsquemas(reloj) {
           fila: z.number().int().positive(),
           sku: z.string(),
           cantidad: z.union([z.number(), z.string()]),
+          // Solo si el archivo tenía la columna; '' no cambia el mínimo. El dominio la valida.
+          stockMinimo: z.union([z.number(), z.string()]).optional(),
         }),
         { error: 'Faltan las filas de la carga' },
       )

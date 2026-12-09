@@ -70,3 +70,28 @@ describe('ProductosLista', () => {
     expect(api.eliminarProducto).not.toHaveBeenCalled();
   });
 });
+
+describe('ProductosLista: stock mínimo', () => {
+  it('muestra el mínimo y marca en rojo con "Por reabastecer" solo los productos por reabastecer', async () => {
+    api.productos.mockResolvedValue([
+      { ...zapato, id: 2, sku: 'ZAP-001', stock: 3, stockMinimo: 10, porReabastecer: true },
+      { ...zapato, id: 3, sku: 'ZAP-002', stock: 6, stockMinimo: 5, porReabastecer: false },
+      { ...camisa, stockMinimo: null, porReabastecer: false },
+    ]);
+    renderizar();
+    expect(await screen.findByRole('columnheader', { name: 'Mínimo' })).toBeInTheDocument();
+
+    const alerta = screen.getByText('ZAP-001').closest('tr');
+    expect(alerta).toHaveClass('fila-alerta');
+    expect(within(alerta).getByText('Por reabastecer')).toBeInTheDocument();
+    expect(within(alerta).getByText('10')).toBeInTheDocument();
+
+    const normal = screen.getByText('ZAP-002').closest('tr');
+    expect(normal).not.toHaveClass('fila-alerta');
+    expect(within(normal).queryByText('Por reabastecer')).not.toBeInTheDocument();
+
+    const sinMinimo = screen.getByText('CAM-001').closest('tr');
+    expect(within(sinMinimo).queryByText('Por reabastecer')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Por reabastecer')).toHaveLength(1);
+  });
+});

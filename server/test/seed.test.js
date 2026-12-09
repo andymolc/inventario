@@ -41,11 +41,26 @@ describe('seed de datos de ejemplo', () => {
     expect(agotados[0].n).toBeGreaterThan(0);
   });
 
+  it('asigna stocks mínimos: algunos productos quedan por reabastecer y otros no', async () => {
+    await sembrar();
+    const { rows } = await query(
+      `SELECT count(*) FILTER (WHERE stock_minimo IS NOT NULL)::int AS con_minimo,
+              count(*) FILTER (WHERE stock_minimo IS NOT NULL AND stock <= stock_minimo)::int AS por_reabastecer,
+              count(*) FILTER (WHERE stock_minimo IS NOT NULL AND stock > stock_minimo)::int AS holgados
+       FROM productos`,
+    );
+    expect(rows[0].con_minimo).toBeGreaterThanOrEqual(6);
+    expect(rows[0].por_reabastecer).toBeGreaterThan(0);
+    expect(rows[0].holgados).toBeGreaterThan(0);
+    const reabastecer = await api().get('/api/dashboard/reabastecer');
+    expect(reabastecer.body.total).toBe(rows[0].por_reabastecer);
+  });
+
   it('es reproducible', async () => {
     const a = await sembrar();
-    const { rows: primero } = await query('SELECT sku, stock FROM productos ORDER BY sku');
+    const { rows: primero } = await query('SELECT sku, stock, stock_minimo FROM productos ORDER BY sku');
     const b = await sembrar({ reset: true });
-    const { rows: segundo } = await query('SELECT sku, stock FROM productos ORDER BY sku');
+    const { rows: segundo } = await query('SELECT sku, stock, stock_minimo FROM productos ORDER BY sku');
     expect(b).toEqual(a);
     expect(segundo).toEqual(primero);
   });

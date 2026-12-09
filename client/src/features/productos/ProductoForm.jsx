@@ -4,6 +4,14 @@ import { api } from '../../api/index.js';
 import Aviso from '../../compartido/Aviso.jsx';
 import Campo from '../../compartido/Campo.jsx';
 
+// Texto del campo → valor para la API: '' = sin mínimo (null); un número se envía como número;
+// cualquier otra cosa se envía tal cual para que la API la rechace con su mensaje.
+function valorMinimo(texto) {
+  const limpio = texto.trim();
+  if (limpio === '') return null;
+  return /^-?\d+(\.\d+)?$/.test(limpio) ? Number(limpio) : limpio;
+}
+
 export default function ProductoForm() {
   const { sku: skuEditado } = useParams();
   const esEdicion = skuEditado !== undefined;
@@ -12,6 +20,9 @@ export default function ProductoForm() {
   const [categorias, setCategorias] = useState([]);
   const [datos, setDatos] = useState({ sku: '', nombre: '', categoriaId: '' });
   const [stock, setStock] = useState(null);
+  // Stock mínimo como texto del campo; el inicial sirve para enviarlo solo si cambió.
+  const [minimo, setMinimo] = useState('');
+  const [minimoInicial, setMinimoInicial] = useState('');
   const [error, setError] = useState('');
   const [erroresCampo, setErroresCampo] = useState({});
   const [guardando, setGuardando] = useState(false);
@@ -26,6 +37,9 @@ export default function ProductoForm() {
       (p) => {
         setDatos({ sku: p.sku, nombre: p.nombre, categoriaId: String(p.categoriaId) });
         setStock(p.stock);
+        const actual = p.stockMinimo === null || p.stockMinimo === undefined ? '' : String(p.stockMinimo);
+        setMinimo(actual);
+        setMinimoInicial(actual);
       },
       (e) => setError(e.message),
     );
@@ -41,9 +55,13 @@ export default function ProductoForm() {
     try {
       const categoriaId = datos.categoriaId === '' ? undefined : Number(datos.categoriaId);
       if (esEdicion) {
-        await api.editarProducto(skuEditado, { nombre: datos.nombre, categoriaId });
+        const cambios = { nombre: datos.nombre, categoriaId };
+        if (minimo.trim() !== minimoInicial) cambios.stockMinimo = valorMinimo(minimo);
+        await api.editarProducto(skuEditado, cambios);
       } else {
-        await api.crearProducto({ sku: datos.sku, nombre: datos.nombre, categoriaId });
+        const nuevo = { sku: datos.sku, nombre: datos.nombre, categoriaId };
+        if (minimo.trim() !== '') nuevo.stockMinimo = valorMinimo(minimo);
+        await api.crearProducto(nuevo);
       }
       navigate('/productos');
     } catch (err) {
@@ -81,6 +99,14 @@ export default function ProductoForm() {
               </option>
             ))}
           </select>
+        </Campo>
+        <Campo
+          id="stockMinimo"
+          etiqueta="Mínimo para reabastecer (opcional)"
+          ayuda="Stock mínimo: si el stock llega a este número o baja de él, el producto se marca para reabastecer. Déjalo vacío para no usar mínimo."
+          error={erroresCampo.stockMinimo}
+        >
+          <input name="stockMinimo" inputMode="numeric" value={minimo} onChange={(e) => setMinimo(e.target.value)} />
         </Campo>
         {esEdicion && stock !== null && (
           <p className="nota">

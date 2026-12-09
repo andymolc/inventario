@@ -4,13 +4,13 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../src/api/index.js';
 import Dashboard from '../src/features/dashboard/Dashboard.jsx';
-import { categoriasDashboard, estancados, rotacion } from './datosDashboard.js';
+import { categoriasDashboard, estancados, reabastecer, rotacion } from './datosDashboard.js';
 
 vi.mock('../src/api/index.js', async (importOriginal) => {
   const original = await importOriginal();
   return {
     ...original,
-    api: { dashboardCategorias: vi.fn(), dashboardRotacion: vi.fn(), dashboardEstancados: vi.fn() },
+    api: { dashboardCategorias: vi.fn(), dashboardRotacion: vi.fn(), dashboardEstancados: vi.fn(), dashboardReabastecer: vi.fn() },
   };
 });
 
@@ -41,6 +41,7 @@ beforeEach(() => {
   api.dashboardCategorias.mockResolvedValue(categoriasDashboard);
   api.dashboardRotacion.mockImplementation(async (d) => rotacion(d));
   api.dashboardEstancados.mockImplementation(async (d) => estancados(d));
+  api.dashboardReabastecer.mockResolvedValue(reabastecer);
 });
 
 describe('Dashboard: unidades por categoría', () => {
@@ -132,5 +133,25 @@ describe('Dashboard: alta rotación y estancados', () => {
     expect(api.dashboardEstancados).toHaveBeenCalledWith(90);
     expect(screen.getByLabelText('Días', { selector: '#dias-estancados' })).toHaveValue(90);
     expect(screen.getByText(/últimos 90 días o más/)).toBeInTheDocument();
+  });
+});
+
+describe('Dashboard: por reabastecer', () => {
+  it('muestra el total y los productos en orden de urgencia, con enlace a sus movimientos', async () => {
+    renderizar();
+    const tabla = await screen.findByRole('table', { name: 'Por reabastecer' });
+    expect(screen.getByTestId('total-reabastecer')).toHaveTextContent('2 productos');
+    const filas = within(tabla).getAllByRole('row').slice(1);
+    expect(filas.map((f) => within(f).getByRole('link').textContent)).toEqual(['PAN-REP-001', 'SOM-REP-002']);
+    expect(filas[1]).toHaveTextContent(/2\s*10\s*8$/);
+    expect(within(filas[0]).getByRole('link')).toHaveAttribute('href', '/movimientos?sku=PAN-REP-001');
+  });
+
+  it('sin productos por reabastecer lo indica', async () => {
+    api.dashboardReabastecer.mockResolvedValue({ total: 0, productos: [] });
+    renderizar();
+    expect(await screen.findByText('No hay productos por reabastecer.')).toBeInTheDocument();
+    expect(screen.getByTestId('total-reabastecer')).toHaveTextContent('0 productos');
+    expect(screen.queryByRole('table', { name: 'Por reabastecer' })).not.toBeInTheDocument();
   });
 });

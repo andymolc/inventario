@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../src/api/index.js';
 import App from '../src/App.jsx';
 import { VERSION_APP } from '../src/compartido/version.js';
-import { categoriasDashboard, estancados, rotacion } from './datosDashboard.js';
+import { categoriasDashboard, estancados, reabastecer, rotacion } from './datosDashboard.js';
 import { USUARIO_ADMIN } from './datosSesion.js';
 
 vi.mock('../src/api/index.js', async (importOriginal) => {
@@ -16,6 +16,7 @@ vi.mock('../src/api/index.js', async (importOriginal) => {
       dashboardCategorias: vi.fn(),
       dashboardRotacion: vi.fn(),
       dashboardEstancados: vi.fn(),
+      dashboardReabastecer: vi.fn(),
       categorias: vi.fn(),
       productos: vi.fn(),
       sesionActual: vi.fn(),
@@ -29,6 +30,7 @@ beforeEach(() => {
   api.dashboardCategorias.mockResolvedValue(categoriasDashboard);
   api.dashboardRotacion.mockImplementation(async (d) => rotacion(d));
   api.dashboardEstancados.mockImplementation(async (d) => estancados(d));
+  api.dashboardReabastecer.mockResolvedValue(reabastecer);
   api.categorias.mockResolvedValue([]);
   api.productos.mockResolvedValue([]);
   api.sesionActual.mockResolvedValue({ usuario: USUARIO_ADMIN });

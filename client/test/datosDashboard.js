@@ -18,6 +18,14 @@ export const rotacion = (dias) => ({
   ],
 });
 
+export const reabastecer = {
+  total: 2,
+  productos: [
+    { sku: 'PAN-REP-001', nombre: 'Pantalón de lino', categoria: 'pantalones', stock: 0, stockMinimo: 5, faltantes: 5 },
+    { sku: 'SOM-REP-002', nombre: 'Sombrero de fieltro', categoria: 'sombreros', stock: 2, stockMinimo: 10, faltantes: 8 },
+  ],
+};
+
 export const estancados = (dias) => ({
   dias,
   hasta: '2026-12-08',

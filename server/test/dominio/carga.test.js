@@ -87,3 +87,57 @@ describe('validarFilasCarga: repetidos y resumen', () => {
     expect(r.resumen).toEqual({ validas: 2, conErrores: 0, unidades: 3, movimientos: 2 });
   });
 });
+
+describe('validarFilasCarga: stock mínimo', () => {
+  const conMinimo = productos([{ ...CAMISA, stockMinimo: 5 }, { ...ZAPATO, stockMinimo: null }]);
+  const filaMin = (n, sku, cantidad, stockMinimo) => ({ fila: n, sku, cantidad, stockMinimo });
+
+  it('sin la columna, las filas no traen datos de mínimo', () => {
+    const r = validar('entrada', [fila(2, 'CAM-001', 1)], conMinimo);
+    expect(r.filas[0]).not.toHaveProperty('stockMinimoNuevo');
+    expect(r.grupos[0]).not.toHaveProperty('stockMinimo');
+  });
+
+  it('un mínimo válido muestra el actual y el nuevo, y queda en el grupo', () => {
+    const r = validar('entrada', [filaMin(2, 'CAM-001', 10, '8')], conMinimo);
+    expect(r.filas[0]).toMatchObject({ errores: [], stockMinimo: 8, stockMinimoActual: 5, stockMinimoNuevo: 8 });
+    expect(r.grupos[0]).toMatchObject({ sku: 'CAM-001', total: 10, stockMinimo: 8 });
+  });
+
+  it('acepta el mínimo 0 y también en una Descarga', () => {
+    const r = validar('salida', [filaMin(2, 'CAM-001', 1, 0)], conMinimo);
+    expect(r.filas[0].errores).toEqual([]);
+    expect(r.grupos[0].stockMinimo).toBe(0);
+  });
+
+  it('una celda vacía no cambia el mínimo', () => {
+    const r = validar('entrada', [filaMin(2, 'CAM-001', 3, '')], conMinimo);
+    expect(r.filas[0]).toMatchObject({ errores: [], stockMinimoActual: 5, stockMinimoNuevo: 5 });
+    expect(r.grupos[0]).not.toHaveProperty('stockMinimo');
+  });
+
+  it.each(['-1', '2.5', 'abc', -1, 2.5])('mínimo inválido %j', (valor) => {
+    const r = validar('entrada', [filaMin(2, 'CAM-001', 3, valor)], conMinimo);
+    expect(r.filas[0].errores.map((e) => e.codigo)).toEqual(['STOCK_MINIMO_INVALIDO']);
+    expect(r.grupos).toEqual([]);
+  });
+
+  it('SKU repetido con el mismo mínimo es válido', () => {
+    const r = validar('entrada', [filaMin(2, 'CAM-001', 3, 7), filaMin(3, 'cam-001', 2, '7'), filaMin(4, 'CAM-001', 1, '')], conMinimo);
+    expect(r.resumen.conErrores).toBe(0);
+    expect(r.grupos).toEqual([expect.objectContaining({ total: 6, stockMinimo: 7 })]);
+  });
+
+  it('SKU repetido con mínimos distintos marca esas filas', () => {
+    const r = validar('entrada', [filaMin(2, 'CAM-001', 3, 5), filaMin(3, 'CAM-001', 2, 7), filaMin(4, 'CAM-001', 1, '')], conMinimo);
+    expect(r.filas[0].errores.map((e) => e.codigo)).toEqual(['STOCK_MINIMO_DISTINTO']);
+    expect(r.filas[1].errores.map((e) => e.codigo)).toEqual(['STOCK_MINIMO_DISTINTO']);
+    expect(r.filas[2].errores).toEqual([]);
+    expect(r.grupos).toEqual([]);
+  });
+
+  it('un producto sin mínimo muestra el actual como null', () => {
+    const r = validar('entrada', [filaMin(2, 'ZAP-001', 3, 4)], conMinimo);
+    expect(r.filas[0]).toMatchObject({ stockMinimoActual: null, stockMinimoNuevo: 4 });
+  });
+});

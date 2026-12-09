@@ -63,7 +63,34 @@ describe('repositorio de productos', () => {
       categoriaId: 2,
       categoria: 'camisas',
       stock: 0,
+      stockMinimo: null,
+      porReabastecer: false,
     });
+  });
+
+  it('crear con y sin stock mínimo; actualizar lo cambia, lo quita y no lo toca si no viene', async () => {
+    await repos.productos.crear({ sku: 'MIN-001', nombre: 'Con mínimo', categoriaId: 2, stockMinimo: 8 });
+    await repos.productos.crear({ sku: 'MIN-002', nombre: 'Sin mínimo', categoriaId: 2 });
+    const con = await repos.productos.buscarPorSku('MIN-001');
+    expect(con).toMatchObject({ stock: 0, stockMinimo: 8, porReabastecer: true });
+    expect((await repos.productos.buscarPorSku('MIN-002')).stockMinimo).toBeNull();
+
+    await repos.productos.actualizar(con.id, { stockMinimo: 12 });
+    expect((await repos.productos.buscarPorSku('MIN-001')).stockMinimo).toBe(12);
+
+    await repos.productos.actualizar(con.id, { nombre: 'Renombrado' });
+    expect(await repos.productos.buscarPorSku('MIN-001')).toMatchObject({ nombre: 'Renombrado', stockMinimo: 12 });
+
+    await repos.productos.actualizar(con.id, { stockMinimo: null });
+    expect(await repos.productos.buscarPorSku('MIN-001')).toMatchObject({ nombre: 'Renombrado', stockMinimo: null, stock: 0 });
+  });
+
+  it('guardarMinimos fija el mínimo sin cambiar el stock, y buscarPorSkus lo devuelve', async () => {
+    await crearCamisa(5);
+    const mapa = await repos.productos.buscarPorSkus(['cam-001']);
+    expect(mapa.get('cam-001').stockMinimo).toBeNull();
+    await repos.productos.guardarMinimos([{ id: mapa.get('cam-001').id, stockMinimo: 7 }]);
+    expect((await repos.productos.buscarPorSkus(['cam-001'])).get('cam-001')).toMatchObject({ stock: 5, stockMinimo: 7 });
   });
 
   it('buscarPorSkus y guardarStocks', async () => {

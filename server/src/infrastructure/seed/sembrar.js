@@ -68,6 +68,16 @@ function fechaHace(hoy, dias) {
   return new Date(Date.UTC(a, m - 1, d - dias)).toISOString().slice(0, 10);
 }
 
+// Stock mínimo de ejemplo para 8 de los productos, sin usar el generador de azar
+// (así los movimientos no cambian): cada 8 productos, uno queda por reabastecer
+// (mínimo = stock + 5) y otro con un mínimo holgado (la mitad de su stock).
+export function minimoDeEjemplo(indice, stock) {
+  if (indice >= 32) return null;
+  if (indice % 8 === 0) return stock + 5;
+  if (indice % 8 === 4) return Math.floor(stock / 2);
+  return null;
+}
+
 // Simula día a día los movimientos de un producto según su perfil.
 // Devuelve [{ tipo, cantidad, dias }] en orden cronológico (dias = días atrás).
 export function simular(perfil, azar) {
@@ -148,10 +158,16 @@ export async function sembrar({ reset = false, hoy = hoyNegocio(), semilla = 202
     }
 
     const { rows: insertados } = await cliente.query(
-      `INSERT INTO productos (sku, nombre, categoria_id, stock)
-       SELECT * FROM unnest($1::text[], $2::text[], $3::int[], $4::int[])
+      `INSERT INTO productos (sku, nombre, categoria_id, stock, stock_minimo)
+       SELECT * FROM unnest($1::text[], $2::text[], $3::int[], $4::int[], $5::int[])
        RETURNING id, sku`,
-      [productos.map((p) => p.sku), productos.map((p) => p.nombre), productos.map((p) => p.categoriaId), productos.map((p) => p.stock)],
+      [
+        productos.map((p) => p.sku),
+        productos.map((p) => p.nombre),
+        productos.map((p) => p.categoriaId),
+        productos.map((p) => p.stock),
+        productos.map((p, i) => minimoDeEjemplo(i, p.stock)),
+      ],
     );
     const idPorSku = new Map(insertados.map((r) => [r.sku, r.id]));
 

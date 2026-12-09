@@ -35,6 +35,7 @@ export default function Dashboard() {
   const categorias = useDatos(() => api.dashboardCategorias(), 'fijo');
   const top = useDatos(() => api.dashboardRotacion(rotacion), rotacion);
   const quietos = useDatos(() => api.dashboardEstancados(estancados), estancados);
+  const reabastecer = useDatos(() => api.dashboardReabastecer(), 'fijo');
 
   function cambiarDias(clave, valor) {
     setParams(
@@ -76,6 +77,53 @@ export default function Dashboard() {
           />
         </>
       )}
+
+      <section className="tarjeta-reabastecer" aria-labelledby="titulo-reabastecer">
+        <div className="barra">
+          <h3 id="titulo-reabastecer">Por reabastecer</h3>
+          {reabastecer.datos && (
+            <span className="cifra-reabastecer" data-testid="total-reabastecer">
+              {formatoNumero(reabastecer.datos.total)}{' '}
+              {reabastecer.datos.total === 1 ? 'producto' : 'productos'}
+            </span>
+          )}
+        </div>
+        <p className="nota">Productos con stock en o por debajo de su mínimo, de más a menos urgente.</p>
+        <Aviso>{reabastecer.error}</Aviso>
+        {reabastecer.datos &&
+          (reabastecer.datos.productos.length === 0 ? (
+            <p>No hay productos por reabastecer.</p>
+          ) : (
+            <div className="tabla-contenedor">
+              <table aria-labelledby="titulo-reabastecer">
+                <thead>
+                  <tr>
+                    <th>Producto</th>
+                    <th className="numero">Stock</th>
+                    <th className="numero">Mínimo</th>
+                    <th className="numero">Faltan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {reabastecer.datos.productos.map((p) => (
+                    <tr key={p.sku}>
+                      <td>
+                        <Link to={enlaceProducto(p.sku)}>{p.sku}</Link>
+                        <br />
+                        <small>
+                          {p.nombre} · {p.categoria}
+                        </small>
+                      </td>
+                      <td className="numero">{formatoNumero(p.stock)}</td>
+                      <td className="numero">{formatoNumero(p.stockMinimo)}</td>
+                      <td className="numero">{formatoNumero(p.faltantes)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))}
+      </section>
 
       <div className="dos-columnas-iguales">
         <section aria-labelledby="titulo-rotacion">

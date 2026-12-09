@@ -7,6 +7,14 @@ import { hoyLocal } from '../../compartido/fechas.js';
 
 const NOMBRE_TIPO = { entrada: 'Carga (entrada)', salida: 'Descarga (salida)' };
 
+// Texto de la columna Mínimo de la vista previa: "5 → 8" si la fila lo cambia.
+function textoMinimo(f) {
+  if (f.stockMinimoActual === undefined) return f.stockMinimo === '' ? '—' : String(f.stockMinimo);
+  const actual = f.stockMinimoActual ?? '—';
+  if (f.stockMinimoNuevo === f.stockMinimoActual) return String(actual);
+  return `${actual} → ${f.stockMinimoNuevo}`;
+}
+
 export default function CargaMasiva() {
   const [tipo, setTipo] = useState('entrada');
   const [fecha, setFecha] = useState(hoyLocal);
@@ -52,7 +60,10 @@ export default function CargaMasiva() {
       const r = await api.aplicarCarga({
         tipo: vista.tipo,
         fecha: vista.fecha,
-        filas: vista.filas.map(({ fila, sku, cantidad }) => ({ fila, sku, cantidad })),
+        // El stock mínimo solo viaja si el archivo tenía esa columna.
+        filas: vista.filas.map(({ fila, sku, cantidad, ...resto }) =>
+          'stockMinimo' in resto ? { fila, sku, cantidad, stockMinimo: resto.stockMinimo } : { fila, sku, cantidad },
+        ),
       });
       setConfirmacion(
         `Carga aplicada: ${formatoNumero(r.registrados)} movimientos de ${r.tipo === 'entrada' ? 'entrada' : 'salida'} registrados con fecha ${r.fecha}.`,
@@ -71,6 +82,7 @@ export default function CargaMasiva() {
   }
 
   const conErrores = vista ? vista.resumen.conErrores > 0 : false;
+  const conMinimo = vista ? vista.filas.some((f) => 'stockMinimo' in f) : false;
 
   return (
     <section>
@@ -83,6 +95,10 @@ export default function CargaMasiva() {
       <p className="nota">
         Sube un archivo CSV o Excel (.xlsx) con las columnas <code>sku</code> y <code>cantidad</code>, de hasta 2 MB y 5000
         filas. Si un SKU aparece varias veces, sus cantidades se suman en un solo movimiento.
+      </p>
+      <p className="nota">
+        Opcional: agrega una columna <code>stock_minimo</code> para fijar el stock mínimo de cada producto al aplicar la
+        carga. Una celda vacía no cambia el mínimo. Si un SKU se repite, todas sus filas deben indicar el mismo mínimo.
       </p>
 
       <form className="formulario formulario-ancho" onSubmit={verVistaPrevia} noValidate aria-label="Carga masiva">
@@ -162,6 +178,7 @@ export default function CargaMasiva() {
                   <th>Producto</th>
                   <th className="numero">Stock actual</th>
                   <th className="numero">Stock resultante</th>
+                  {conMinimo && <th className="numero">Mínimo</th>}
                   <th>Estado</th>
                 </tr>
               </thead>
@@ -177,6 +194,7 @@ export default function CargaMasiva() {
                     <td>{f.producto?.nombre ?? '—'}</td>
                     <td className="numero">{f.stockActual ?? '—'}</td>
                     <td className="numero">{f.stockResultante ?? '—'}</td>
+                    {conMinimo && <td className="numero">{'stockMinimo' in f ? textoMinimo(f) : '—'}</td>}
                     <td>
                       {f.errores.length === 0 && (!f.avisos || f.avisos.length === 0) && 'OK'}
                       <ul className="mensajes">

@@ -43,6 +43,41 @@ describe('catálogo: alta', () => {
   });
 });
 
+describe('catálogo: stock mínimo', () => {
+  it('alta con mínimo 8: stock 0 y por reabastecer; sin mínimo queda null', async () => {
+    const { catalogo } = preparar([]);
+    await expect(catalogo.crearProducto({ sku: 'CAM-002', nombre: 'C', categoriaId: 2, stockMinimo: 8 }, sinValidar)).resolves.toMatchObject({
+      stock: 0,
+      stockMinimo: 8,
+      porReabastecer: true,
+    });
+    await expect(catalogo.crearProducto({ sku: 'CAM-003', nombre: 'C', categoriaId: 2 }, sinValidar)).resolves.toMatchObject({
+      stockMinimo: null,
+      porReabastecer: false,
+    });
+  });
+
+  it('edición: cambia, no toca si no viene, y quita con null; el stock queda igual', async () => {
+    const { catalogo } = preparar([{ sku: 'CAM-001', stock: 4, stockMinimo: 5 }]);
+    await expect(catalogo.editarProducto('CAM-001', { stockMinimo: 12 }, sinValidar)).resolves.toMatchObject({ stock: 4, stockMinimo: 12 });
+    await expect(catalogo.editarProducto('CAM-001', { nombre: 'Otra' }, sinValidar)).resolves.toMatchObject({ stockMinimo: 12 });
+    await expect(catalogo.editarProducto('CAM-001', { stockMinimo: null }, sinValidar)).resolves.toMatchObject({
+      stock: 4,
+      stockMinimo: null,
+      porReabastecer: false,
+    });
+  });
+
+  it('un mínimo inválido se rechaza y no cambia nada', async () => {
+    const { catalogo, filas } = preparar([{ sku: 'CAM-001', stockMinimo: 5 }]);
+    await expect(catalogo.editarProducto('CAM-001', { stockMinimo: -1 }, sinValidar)).rejects.toMatchObject({
+      constructor: ErrorValidacion,
+      codigo: 'STOCK_MINIMO_INVALIDO',
+    });
+    expect(filas[0].stockMinimo).toBe(5);
+  });
+});
+
 describe('catálogo: edición y baja', () => {
   it('stock no editable y SKU no editable', async () => {
     const { catalogo } = preparar();

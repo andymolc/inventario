@@ -158,3 +158,65 @@ describe('CargaMasiva', () => {
     expect(api.vistaPreviaCarga).not.toHaveBeenCalled();
   });
 });
+
+describe('CargaMasiva: stock mínimo', () => {
+  const conMinimo = (f, stockMinimo, actual, nuevo) => ({ ...f, stockMinimo, stockMinimoActual: actual, stockMinimoNuevo: nuevo });
+  const vistaMinimo = {
+    ...vistaValida,
+    filas: [conMinimo(ok(2, 'CAM-001', 10, 5, 15), 8, 5, 8), conMinimo(ok(3, 'ZAP-001', 3, 0, 3), '', 4, 4)],
+  };
+
+  it('explica la columna opcional stock_minimo', () => {
+    renderizar();
+    expect(screen.getByText(/agrega una columna/)).toHaveTextContent('stock_minimo');
+  });
+
+  it('sin la columna no muestra "Mínimo" en la vista previa', async () => {
+    const user = userEvent.setup();
+    api.vistaPreviaCarga.mockResolvedValue(vistaValida);
+    renderizar();
+    await subirYVer(user);
+    const tabla = await screen.findByRole('table', { name: 'Filas del archivo' });
+    expect(within(tabla).queryByRole('columnheader', { name: 'Mínimo' })).not.toBeInTheDocument();
+  });
+
+  it('muestra "5 → 8" cuando la fila cambia el mínimo, y envía stockMinimo al aplicar', async () => {
+    const user = userEvent.setup();
+    api.vistaPreviaCarga.mockResolvedValue(vistaMinimo);
+    api.aplicarCarga.mockResolvedValue({ registrados: 2, tipo: 'entrada', fecha: '2026-12-08', movimientos: [] });
+    renderizar();
+    await subirYVer(user);
+    const tabla = await screen.findByRole('table', { name: 'Filas del archivo' });
+    expect(within(tabla).getByRole('columnheader', { name: 'Mínimo' })).toBeInTheDocument();
+    const filas = within(tabla).getAllByRole('row');
+    expect(within(filas[1]).getByText('5 → 8')).toBeInTheDocument();
+    expect(within(filas[2]).getByText('4')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Aplicar carga' }));
+    expect(api.aplicarCarga).toHaveBeenCalledWith({
+      tipo: 'entrada',
+      fecha: '2026-12-08',
+      filas: [
+        { fila: 2, sku: 'CAM-001', cantidad: 10, stockMinimo: 8 },
+        { fila: 3, sku: 'ZAP-001', cantidad: 3, stockMinimo: '' },
+      ],
+    });
+  });
+
+  it('muestra el error de mínimos distintos y no deja aplicar', async () => {
+    const user = userEvent.setup();
+    const error = { codigo: 'STOCK_MINIMO_DISTINTO', mensaje: 'El SKU tiene stocks mínimos distintos en las filas 2, 3' };
+    api.vistaPreviaCarga.mockResolvedValue({
+      ...vistaValida,
+      filas: [
+        { ...ok(2, 'CAM-001', 3, 5, 10), stockMinimo: 5, errores: [error] },
+        { ...ok(3, 'CAM-001', 2, 5, 10), stockMinimo: 7, errores: [error] },
+      ],
+      resumen: { validas: 0, conErrores: 2, unidades: 0, movimientos: 0 },
+    });
+    renderizar();
+    await subirYVer(user);
+    const tabla = await screen.findByRole('table', { name: 'Filas del archivo' });
+    expect(within(tabla).getAllByText(/Error: El SKU tiene stocks mínimos distintos/)).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Aplicar carga' })).toBeDisabled();
+  });
+});

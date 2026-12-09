@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { query } from '../src/infrastructure/db/pool.js';
-import { api, CATEGORIA, crearProducto } from './helpers.js';
+import { api, apiComo, CATEGORIA, crearProducto } from './helpers.js';
 
 describe('Alta de producto', () => {
   it('alta válida: guarda el producto con stock 0', async () => {
@@ -181,5 +181,70 @@ describe('Baja de producto', () => {
   it('producto inexistente: 404', async () => {
     const res = await api().delete('/api/productos/NO-EXISTE');
     expect(res.status).toBe(404);
+  });
+});
+
+describe('Stock mínimo del producto', () => {
+  it('alta con mínimo 8: stock 0 y por reabastecer', async () => {
+    const res = await api()
+      .post('/api/productos')
+      .send({ sku: 'CAM-002', nombre: 'Camisa', categoriaId: CATEGORIA.camisas, stockMinimo: 8 });
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ stock: 0, stockMinimo: 8, porReabastecer: true });
+  });
+
+  it('alta sin mínimo: null y no está por reabastecer', async () => {
+    const p = await crearProducto({ sku: 'CAM-003' });
+    expect(p).toMatchObject({ stockMinimo: null, porReabastecer: false });
+  });
+
+  it.each([-1, 2.5, 'diez'])('mínimo inválido %j: 400 y no guarda nada', async (stockMinimo) => {
+    const res = await api()
+      .post('/api/productos')
+      .send({ sku: 'CAM-004', nombre: 'Camisa', categoriaId: CATEGORIA.camisas, stockMinimo });
+    expect(res.status).toBe(400);
+    expect(res.body.error.detalles).toEqual([expect.objectContaining({ campo: 'stockMinimo' })]);
+    expect((await api().get('/api/productos/CAM-004')).status).toBe(404);
+  });
+
+  it('edición: cambia a 12, luego lo quita con null; el stock queda igual', async () => {
+    await crearProducto({ sku: 'CAM-001', stockMinimo: 5 });
+    await query("UPDATE productos SET stock = 7 WHERE sku = 'CAM-001'");
+    const cambio = await api().patch('/api/productos/CAM-001').send({ stockMinimo: 12 });
+    expect(cambio.status).toBe(200);
+    expect(cambio.body).toMatchObject({ stock: 7, stockMinimo: 12, porReabastecer: true });
+
+    const nombre = await api().patch('/api/productos/CAM-001').send({ nombre: 'Otra' });
+    expect(nombre.body.stockMinimo).toBe(12);
+
+    const quitar = await api().patch('/api/productos/CAM-001').send({ stockMinimo: null });
+    expect(quitar.body).toMatchObject({ stock: 7, stockMinimo: null, porReabastecer: false });
+  });
+
+  it('edición con mínimo -1: 400 y el mínimo queda igual', async () => {
+    await crearProducto({ sku: 'CAM-001', stockMinimo: 5 });
+    const res = await api().patch('/api/productos/CAM-001').send({ stockMinimo: -1 });
+    expect(res.status).toBe(400);
+    expect((await api().get('/api/productos/CAM-001')).body.stockMinimo).toBe(5);
+  });
+
+  it('un operador que cambia el mínimo recibe 403 y el mínimo queda igual', async () => {
+    await crearProducto({ sku: 'CAM-001', stockMinimo: 5 });
+    const res = await apiComo('operador').patch('/api/productos/CAM-001').send({ stockMinimo: 1 });
+    expect(res.status).toBe(403);
+    expect(res.body.error.codigo).toBe('SIN_PERMISO');
+    expect((await api().get('/api/productos/CAM-001')).body.stockMinimo).toBe(5);
+  });
+
+  it('la lista devuelve stockMinimo y porReabastecer de cada producto', async () => {
+    await crearProducto({ sku: 'ZAP-001', categoriaId: CATEGORIA.zapatos, stockMinimo: 10 });
+    await crearProducto({ sku: 'ZAP-002', categoriaId: CATEGORIA.zapatos, stockMinimo: 5 });
+    await query("UPDATE productos SET stock = 3 WHERE sku = 'ZAP-001'");
+    await query("UPDATE productos SET stock = 6 WHERE sku = 'ZAP-002'");
+    const res = await api().get('/api/productos');
+    expect(res.body.map((p) => [p.sku, p.stockMinimo, p.porReabastecer])).toEqual([
+      ['ZAP-001', 10, true],
+      ['ZAP-002', 5, false],
+    ]);
   });
 });

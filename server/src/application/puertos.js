@@ -19,15 +19,17 @@
  * @property {(filtro?:{categoriaId?:number}) => Promise<import('../domain/producto.js').Producto[]>} listar
  * @property {(sku:string) => Promise<import('../domain/producto.js').Producto|null>} buscarPorSku
  * @property {(sku:string) => Promise<boolean>} existeSku Sin distinguir mayúsculas.
- * @property {(datos:{sku:string,nombre:string,categoriaId:number}) => Promise<void>} crear
- * @property {(id:number, cambios:{nombre?:string,categoriaId?:number}) => Promise<void>} actualizar
+ * @property {(datos:{sku:string,nombre:string,categoriaId:number,stockMinimo?:number|null}) => Promise<void>} crear
+ * @property {(id:number, cambios:{nombre?:string,categoriaId?:number,stockMinimo?:number|null}) => Promise<void>} actualizar
+ *   Solo cambia los campos definidos; stockMinimo null quita el mínimo.
  * @property {(id:number) => Promise<void>} eliminar
  * @property {(sku:string) => Promise<import('../domain/producto.js').Producto|null>} bloquearPorSku
  *   Solo dentro de una unidad de trabajo: bloquea el producto hasta el fin de la transacción.
- * @property {(claves:string[]) => Promise<Map<string,{id:number,sku:string,nombre:string,stock:number}>>} buscarPorSkus
- * @property {(claves:string[]) => Promise<Map<string,{id:number,sku:string,nombre:string,stock:number}>>} bloquearPorSkus
+ * @property {(claves:string[]) => Promise<Map<string,{id:number,sku:string,nombre:string,stock:number,stockMinimo:number|null}>>} buscarPorSkus
+ * @property {(claves:string[]) => Promise<Map<string,{id:number,sku:string,nombre:string,stock:number,stockMinimo:number|null}>>} bloquearPorSkus
  * @property {(producto:import('../domain/producto.js').Producto) => Promise<void>} guardarStock
  * @property {(stocks:{id:number,stock:number}[]) => Promise<void>} guardarStocks
+ * @property {(minimos:{id:number,stockMinimo:number}[]) => Promise<void>} guardarMinimos  No cambia el stock.
  */
 
 /**
@@ -44,6 +46,8 @@
  * @property {() => Promise<{id:number,nombre:string,unidades:number}[]>} unidadesPorCategoria
  * @property {(c:{hoy:string,dias:number}) => Promise<object[]>} rotacion
  * @property {(c:{hoy:string,dias:number}) => Promise<object[]>} estancados
+ * @property {() => Promise<{sku:string,nombre:string,categoria:string,stock:number,stockMinimo:number}[]>} reabastecer
+ *   Productos con stock en o por debajo de su mínimo, sin orden garantizado.
  */
 
 /**
@@ -54,7 +58,8 @@
 
 /**
  * @typedef {object} LectorArchivos
- * @property {(buffer:Buffer, nombre:string) => Promise<{formato:string,filas:{fila:number,sku:string,cantidad:unknown}[]}>} leer
+ * @property {(buffer:Buffer, nombre:string) => Promise<{formato:string,filas:{fila:number,sku:string,cantidad:unknown,stockMinimo?:unknown}[]}>} leer
+ *   stockMinimo solo aparece si el archivo tiene esa columna ('' si la celda está vacía).
  *   Lanza ErrorValidacion si el archivo no se puede leer.
  */
 

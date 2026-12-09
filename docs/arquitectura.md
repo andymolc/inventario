@@ -36,16 +36,17 @@ Solo la raíz de composición (`server/src/app.js`) y los CLIs (`index.js`, `mig
 - **`domain/`**: reglas del negocio sin dependencias.
   - `producto.js`: entidad `Producto`, normalización del SKU y unicidad sin distinguir mayúsculas (`claveSku`, `mismoSku`). `Producto.aplicarMovimiento()` hace cumplir que **el stock nunca queda negativo**.
   - `movimiento.js`: tipos (`entrada`/`salida`), cantidad válida, máximo entero y `delta`.
+  - `reabastecimiento.js`: stock mínimo opcional (`minimoValido`, `normalizarStockMinimo`), la regla "por reabastecer" (stock en o por debajo del mínimo), las unidades faltantes y el orden por urgencia (`compararUrgencia`, `ordenarPorUrgencia`: menor cobertura stock/mínimo, más faltantes, SKU). `Producto` expone `stockMinimo` y `porReabastecer`.
   - `fecha.js`: fecha real y fecha futura.
-  - `carga.js`: `validarFilasCarga()`, la validación completa de una carga masiva (cantidades, SKU vacío o inexistente, SKUs repetidos que se suman, stock contra el total), y sus límites (`MAX_FILAS`, `MAX_BYTES`).
+  - `carga.js`: `validarFilasCarga()`, la validación completa de una carga masiva (cantidades, SKU vacío o inexistente, SKUs repetidos que se suman, stock contra el total, stock mínimo opcional válido y sin valores distintos por SKU), y sus límites (`MAX_FILAS`, `MAX_BYTES`).
   - `usuario.js`: reglas de las cuentas: nombre (normalizado y único sin distinguir mayúsculas), contraseña (de 10 a 256 caracteres, distinta del usuario) y rol.
   - `permisos.js`: roles (`admin`, `operador`), nombres de los permisos y qué permisos tiene cada rol (`permisosDe`, `puede`).
   - `errores.js`: `ErrorDominio` y sus tipos `ErrorValidacion`, `NoEncontrado`, `Conflicto`, `NoAutenticado` y `SinPermiso`. Llevan código y mensaje, nunca un estado HTTP.
 - **`application/`**: casos de uso que orquestan el dominio a través de puertos.
   - `catalogo.js`: categorías y productos (alta, consulta, edición y baja).
   - `movimientos.js`: registrar un movimiento.
-  - `cargas.js`: plantilla, vista previa y aplicación de una carga masiva.
-  - `dashboard.js`: unidades por categoría, alta rotación y estancados.
+  - `cargas.js`: plantilla, vista previa y aplicación de una carga masiva. Al aplicar, fija los stocks mínimos del archivo en la misma transacción que los movimientos.
+  - `dashboard.js`: unidades por categoría, alta rotación, estancados y productos por reabastecer (el repositorio filtra en SQL y el caso de uso ordena con `ordenarPorUrgencia`).
   - `autenticacion.js`: iniciar sesión (con hash señuelo si el usuario no existe), sesión actual con vencimiento a las 8 horas, cerrar sesión, crear usuario y `autorizar(usuario, permiso)`.
   - `puertos.js`: contratos (JSDoc) de lo que los casos de uso necesitan: repositorios (también de usuarios y sesiones), unidad de trabajo, reloj (`hoy` y `ahora`), hasher, generador de tokens, lector de archivos y validador de entrada.
   - `movimientos.js` y `cargas.js` reciben el autor como segundo argumento (`{ usuarioId }`) y lo guardan en cada movimiento.

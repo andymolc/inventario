@@ -21,6 +21,7 @@ export const api = {
   dashboardCategorias: dashboard.dashboardCategorias,
   dashboardRotacion: dashboard.dashboardRotacion,
   dashboardEstancados: dashboard.dashboardEstancados,
+  dashboardReabastecer: dashboard.dashboardReabastecer,
   vistaPreviaCarga: cargas.vistaPreviaCarga,
   aplicarCarga: cargas.aplicarCarga,
   iniciarSesion: sesion.iniciarSesion,

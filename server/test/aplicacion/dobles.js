@@ -6,7 +6,7 @@ export function crearDobles({ productos: iniciales = [], hoy = '2026-12-08' } = 
     { id: 1, nombre: 'telas' },
     { id: 2, nombre: 'camisas' },
   ];
-  const filas = iniciales.map((p, i) => ({ id: i + 1, categoriaId: 2, nombre: p.sku, stock: 0, ...p }));
+  const filas = iniciales.map((p, i) => ({ id: i + 1, categoriaId: 2, nombre: p.sku, stock: 0, stockMinimo: null, ...p }));
   const movimientos = [];
   const conCategoria = (p) => new Producto({ ...p, categoria: categorias.find((c) => c.id === p.categoriaId)?.nombre });
   const buscar = (sku) => filas.find((p) => p.sku.toLowerCase() === sku.toLowerCase());
@@ -20,11 +20,12 @@ export function crearDobles({ productos: iniciales = [], hoy = '2026-12-08' } = 
       listar: async () => filas.map(conCategoria),
       buscarPorSku: async (sku) => (buscar(sku) ? conCategoria(buscar(sku)) : null),
       existeSku: async (sku) => Boolean(buscar(sku)),
-      crear: async (datos) => filas.push({ id: filas.length + 1, stock: 0, ...datos }),
+      crear: async (datos) => filas.push({ id: filas.length + 1, stock: 0, stockMinimo: null, ...datos }),
       actualizar: async (id, cambios) => {
         const p = filas.find((f) => f.id === id);
         if (cambios.nombre !== undefined) p.nombre = cambios.nombre;
         if (cambios.categoriaId !== undefined) p.categoriaId = cambios.categoriaId;
+        if (cambios.stockMinimo !== undefined) p.stockMinimo = cambios.stockMinimo;
       },
       eliminar: async (id) => filas.splice(filas.findIndex((f) => f.id === id), 1),
       bloquearPorSku: async (sku) => (buscar(sku) ? new Producto({ ...buscar(sku) }) : null),

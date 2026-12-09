@@ -48,6 +48,24 @@ describe('cliente de API', () => {
     });
   });
 
+  it('envía el stock mínimo al editar, incluido null para quitarlo', async () => {
+    const fetchFalso = vi.fn(async () => respuesta(200, {}));
+    vi.stubGlobal('fetch', fetchFalso);
+    await api.editarProducto('CAM-001', { nombre: 'Camisa', stockMinimo: null });
+    expect(fetchFalso).toHaveBeenCalledWith('/api/productos/CAM-001', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nombre: 'Camisa', stockMinimo: null }),
+    });
+  });
+
+  it('dashboardReabastecer pide /api/dashboard/reabastecer', async () => {
+    const fetchFalso = vi.fn(async () => respuesta(200, { total: 0, productos: [] }));
+    vi.stubGlobal('fetch', fetchFalso);
+    expect(await api.dashboardReabastecer()).toEqual({ total: 0, productos: [] });
+    expect(fetchFalso.mock.calls[0][0]).toBe('/api/dashboard/reabastecer');
+  });
+
   it('codifica el SKU en la URL', async () => {
     const fetchFalso = vi.fn(async () => respuesta(200, {}));
     vi.stubGlobal('fetch', fetchFalso);

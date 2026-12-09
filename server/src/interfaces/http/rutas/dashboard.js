@@ -17,5 +17,9 @@ export function rutasDashboard({ dashboard }, esquemas) {
     res.json(await dashboard.estancados(dias));
   });
 
+  router.get('/reabastecer', async (req, res) => {
+    res.json(await dashboard.porReabastecer());
+  });
+
   return router;
 }

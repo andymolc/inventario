@@ -2,12 +2,13 @@
 import { Producto } from '../../domain/producto.js';
 
 const SELECT_PRODUCTO = `
-  SELECT p.id, p.sku, p.nombre, p.categoria_id AS "categoriaId", c.nombre AS categoria, p.stock
+  SELECT p.id, p.sku, p.nombre, p.categoria_id AS "categoriaId", c.nombre AS categoria, p.stock,
+         p.stock_minimo AS "stockMinimo"
   FROM productos p JOIN categorias c ON c.id = p.categoria_id`;
 
 const aProducto = (fila) => new Producto(fila);
 
-// Mapa clave de SKU (minúsculas) → { id, sku, nombre, stock }.
+// Mapa clave de SKU (minúsculas) → { id, sku, nombre, stock, stockMinimo }.
 const porClave = (filas) => new Map(filas.map((p) => [p.sku.toLowerCase(), p]));
 
 export function crearRepositorioProductos(db) {
@@ -30,17 +31,27 @@ export function crearRepositorioProductos(db) {
       return rowCount > 0;
     },
 
-    async crear({ sku, nombre, categoriaId }) {
-      await db.query('INSERT INTO productos (sku, nombre, categoria_id) VALUES ($1, $2, $3)', [sku, nombre, categoriaId]);
+    async crear({ sku, nombre, categoriaId, stockMinimo = null }) {
+      await db.query('INSERT INTO productos (sku, nombre, categoria_id, stock_minimo) VALUES ($1, $2, $3, $4)', [
+        sku,
+        nombre,
+        categoriaId,
+        stockMinimo,
+      ]);
     },
 
-    async actualizar(id, { nombre, categoriaId }) {
-      await db.query(
-        `UPDATE productos
-         SET nombre = COALESCE($2, nombre), categoria_id = COALESCE($3, categoria_id), actualizado_en = now()
-         WHERE id = $1`,
-        [id, nombre ?? null, categoriaId ?? null],
-      );
+    // Solo cambia las columnas presentes en `cambios`. stockMinimo admite null (quitar el mínimo).
+    async actualizar(id, cambios) {
+      const columnas = { nombre: 'nombre', categoriaId: 'categoria_id', stockMinimo: 'stock_minimo' };
+      const sets = [];
+      const valores = [id];
+      for (const [campo, columna] of Object.entries(columnas)) {
+        if (cambios[campo] === undefined) continue;
+        valores.push(cambios[campo]);
+        sets.push(`${columna} = $${valores.length}`);
+      }
+      if (sets.length === 0) return;
+      await db.query(`UPDATE productos SET ${sets.join(', ')}, actualizado_en = now() WHERE id = $1`, valores);
     },
 
     async eliminar(id) {
@@ -51,7 +62,7 @@ export function crearRepositorioProductos(db) {
     // simultáneos sobre el mismo producto se ejecutan uno tras otro.
     async bloquearPorSku(sku) {
       const { rows } = await db.query(
-        `SELECT id, sku, nombre, categoria_id AS "categoriaId", stock
+        `SELECT id, sku, nombre, categoria_id AS "categoriaId", stock, stock_minimo AS "stockMinimo"
          FROM productos WHERE lower(sku) = lower($1) FOR UPDATE`,
         [sku],
       );
@@ -61,7 +72,7 @@ export function crearRepositorioProductos(db) {
     async buscarPorSkus(claves) {
       if (claves.length === 0) return new Map();
       const { rows } = await db.query(
-        'SELECT id, sku, nombre, stock FROM productos WHERE lower(sku) = ANY($1::text[]) ORDER BY id',
+        'SELECT id, sku, nombre, stock, stock_minimo AS "stockMinimo" FROM productos WHERE lower(sku) = ANY($1::text[]) ORDER BY id',
         [claves],
       );
       return porClave(rows);
@@ -71,7 +82,7 @@ export function crearRepositorioProductos(db) {
     async bloquearPorSkus(claves) {
       if (claves.length === 0) return new Map();
       const { rows } = await db.query(
-        'SELECT id, sku, nombre, stock FROM productos WHERE lower(sku) = ANY($1::text[]) ORDER BY id FOR UPDATE',
+        'SELECT id, sku, nombre, stock, stock_minimo AS "stockMinimo" FROM productos WHERE lower(sku) = ANY($1::text[]) ORDER BY id FOR UPDATE',
         [claves],
       );
       return porClave(rows);
@@ -85,6 +96,13 @@ export function crearRepositorioProductos(db) {
     async guardarStocks(stocks) {
       for (const { id, stock } of stocks) {
         await db.query('UPDATE productos SET stock = $2, actualizado_en = now() WHERE id = $1', [id, stock]);
+      }
+    },
+
+    // minimos: [{ id, stockMinimo }]. No cambia el stock.
+    async guardarMinimos(minimos) {
+      for (const { id, stockMinimo } of minimos) {
+        await db.query('UPDATE productos SET stock_minimo = $2, actualizado_en = now() WHERE id = $1', [id, stockMinimo]);
       }
     },
   };

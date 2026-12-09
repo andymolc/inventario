@@ -34,7 +34,8 @@ export function crearCasosCargas({ uow, reloj, lector, productos }) {
     },
 
     // Todo o nada: revalida con los productos bloqueados y, si no hay errores,
-    // registra un movimiento por SKU, con el autor que indica el borde (usuarioId).
+    // registra un movimiento por SKU, con el autor que indica el borde (usuarioId),
+    // y fija los stocks mínimos que trae el archivo, en la misma transacción.
     async aplicar({ tipo, fecha: fechaPedida, filas }, { usuarioId = null } = {}) {
       const fecha = fechaDeMovimiento(fechaPedida, reloj.hoy());
       return uow.ejecutar(async ({ productos: repo, movimientos }) => {
@@ -51,6 +52,10 @@ export function crearCasosCargas({ uow, reloj, lector, productos }) {
         await repo.guardarStocks(
           vista.grupos.map((g) => ({ id: g.productoId, stock: productosPorSku.get(claveSku(g.sku)).stock + g.delta })),
         );
+        const minimos = vista.grupos
+          .filter((g) => g.stockMinimo !== undefined)
+          .map((g) => ({ id: g.productoId, stockMinimo: g.stockMinimo }));
+        if (minimos.length > 0) await repo.guardarMinimos(minimos);
         const insertados = await movimientos.insertarVarios({
           tipo,
           fecha,

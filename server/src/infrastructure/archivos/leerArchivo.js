@@ -32,6 +32,11 @@ export function detectarFormato(buffer, nombre) {
 
 const normalizarEncabezado = (valor) => String(valor ?? '').replace(/\s+/g, '').toLowerCase();
 
+// Encabezados aceptados para la columna opcional del stock mínimo ("stock_minimo",
+// "Stock Minimo", "Stock mínimo"…): sin espacios, guiones bajos ni tildes.
+const esColumnaMinimo = (encabezado) =>
+  encabezado.normalize('NFD').replace(/[\u0300-\u036f_]/g, '') === 'stockminimo';
+
 const estaVacia = (celdas) => celdas.every((c) => c === null || c === undefined || String(c).trim() === '');
 
 function textoDe(valor) {
@@ -44,6 +49,7 @@ function normalizar(filasCrudas) {
   const encabezado = (filasCrudas[0] ?? []).map(normalizarEncabezado);
   const iSku = encabezado.indexOf('sku');
   const iCantidad = encabezado.indexOf('cantidad');
+  const iMinimo = encabezado.findIndex(esColumnaMinimo);
   if (iSku === -1 || iCantidad === -1) {
     throw rechazo('COLUMNAS_FALTANTES', 'El archivo debe tener una fila de encabezado con las columnas sku y cantidad');
   }
@@ -52,11 +58,17 @@ function normalizar(filasCrudas) {
   filasCrudas.slice(1).forEach((celdas, i) => {
     if (estaVacia(celdas)) return;
     const cantidad = celdas[iCantidad];
-    filas.push({
+    const fila = {
       fila: i + 2,
       sku: textoDe(celdas[iSku]),
       cantidad: typeof cantidad === 'number' ? cantidad : textoDe(cantidad),
-    });
+    };
+    // Solo si el archivo tiene la columna: una celda vacía queda como '' (no cambia el mínimo).
+    if (iMinimo !== -1) {
+      const minimo = celdas[iMinimo];
+      fila.stockMinimo = typeof minimo === 'number' ? minimo : textoDe(minimo);
+    }
+    filas.push(fila);
   });
 
   if (filas.length === 0) throw rechazo('ARCHIVO_VACIO', 'El archivo no tiene filas de datos');
@@ -114,7 +126,7 @@ async function filasXlsx(buffer) {
   return filas;
 }
 
-// Lee un CSV o .xlsx y devuelve { formato, filas: [{ fila, sku, cantidad }] }.
+// Lee un CSV o .xlsx y devuelve { formato, filas: [{ fila, sku, cantidad, stockMinimo? }] }.
 // `fila` es el número de fila en el archivo (el encabezado es la fila 1).
 export async function leerArchivo(buffer, nombre) {
   if (!buffer || buffer.length === 0) throw rechazo('ARCHIVO_VACIO', 'El archivo está vacío');

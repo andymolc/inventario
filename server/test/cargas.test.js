@@ -307,3 +307,81 @@ describe('GET /api/cargas/plantilla', () => {
     expect(res.body.resumen).toMatchObject({ validas: 1, conErrores: 0 });
   });
 });
+
+describe('Stock mínimo en la carga masiva', () => {
+  const minimoDe = async (sku) => (await api().get(`/api/productos/${sku}`)).body.stockMinimo;
+  const fijarMinimo = (sku, stockMinimo) => api().patch(`/api/productos/${sku}`).send({ stockMinimo });
+
+  it('la vista previa muestra el mínimo actual y el nuevo, y no cambia el producto', async () => {
+    await productoConStock('CAM-001', 5);
+    await fijarMinimo('CAM-001', 5);
+    const res = await vistaPrevia('sku,cantidad,stock_minimo\nCAM-001,10,8\n');
+    expect(res.status).toBe(200);
+    expect(res.body.filas[0]).toMatchObject({ errores: [], stockMinimo: 8, stockMinimoActual: 5, stockMinimoNuevo: 8 });
+    expect(await minimoDe('CAM-001')).toBe(5);
+  });
+
+  it('aplicar "CAM-001,10,8" deja el stock en 15 y el mínimo en 8', async () => {
+    await productoConStock('CAM-001', 5);
+    const vista = await vistaPrevia('sku,cantidad,stock_minimo\nCAM-001,10,8\n');
+    const res = await aplicar({ tipo: 'entrada', filas: vista.body.filas.map(({ fila, sku, cantidad, stockMinimo }) => ({ fila, sku, cantidad, stockMinimo })) });
+    expect(res.status).toBe(201);
+    expect([await stockDe('CAM-001'), await minimoDe('CAM-001')]).toEqual([15, 8]);
+  });
+
+  it('también en una Descarga', async () => {
+    await productoConStock('CAM-001', 5);
+    const res = await aplicar({ tipo: 'salida', filas: [{ fila: 2, sku: 'CAM-001', cantidad: 2, stockMinimo: '4' }] });
+    expect(res.status).toBe(201);
+    expect([await stockDe('CAM-001'), await minimoDe('CAM-001')]).toEqual([3, 4]);
+  });
+
+  it('una celda vacía conserva el mínimo', async () => {
+    await productoConStock('CAM-001', 5);
+    await fijarMinimo('CAM-001', 8);
+    const res = await aplicar({ tipo: 'entrada', filas: [{ fila: 2, sku: 'CAM-001', cantidad: 3, stockMinimo: '' }] });
+    expect(res.status).toBe(201);
+    expect([await stockDe('CAM-001'), await minimoDe('CAM-001')]).toEqual([8, 8]);
+  });
+
+  it('mínimos distintos para el mismo SKU impiden aplicar', async () => {
+    await productoConStock('CAM-001', 5);
+    const vista = await vistaPrevia('sku,cantidad,stock_minimo\nCAM-001,3,5\nCAM-001,2,7\n');
+    expect(vista.body.filas.map((f) => f.errores.map((e) => e.codigo))).toEqual([['STOCK_MINIMO_DISTINTO'], ['STOCK_MINIMO_DISTINTO']]);
+    const antes = await contarMovimientos();
+    const res = await aplicar({
+      tipo: 'entrada',
+      filas: [
+        { fila: 2, sku: 'CAM-001', cantidad: 3, stockMinimo: 5 },
+        { fila: 3, sku: 'CAM-001', cantidad: 2, stockMinimo: 7 },
+      ],
+    });
+    expect(res.status).toBe(409);
+    expect(res.body.error.codigo).toBe('CARGA_CON_ERRORES');
+    expect(await contarMovimientos()).toBe(antes);
+    expect([await stockDe('CAM-001'), await minimoDe('CAM-001')]).toEqual([5, null]);
+  });
+
+  it('una carga con errores no cambia ningún mínimo', async () => {
+    await productoConStock('CAM-001', 5);
+    const res = await aplicar({
+      tipo: 'entrada',
+      filas: [
+        { fila: 2, sku: 'CAM-001', cantidad: 10, stockMinimo: 8 },
+        { fila: 3, sku: 'NO-EXISTE', cantidad: 1 },
+      ],
+    });
+    expect(res.status).toBe(409);
+    expect(await minimoDe('CAM-001')).toBeNull();
+  });
+
+  it('un mínimo inválido se marca en la vista previa', async () => {
+    await productoConStock('CAM-001', 5);
+    const res = await vistaPrevia('sku;cantidad;Stock Minimo\nCAM-001;1;-1\nCAM-001;1;2.5\nCAM-001;1;abc\n');
+    expect(res.body.filas.map((f) => f.errores.map((e) => e.codigo))).toEqual([
+      ['STOCK_MINIMO_INVALIDO'],
+      ['STOCK_MINIMO_INVALIDO'],
+      ['STOCK_MINIMO_INVALIDO'],
+    ]);
+  });
+});

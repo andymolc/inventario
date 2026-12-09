@@ -98,3 +98,58 @@ describe('ProductoForm: edición', () => {
     expect(api.editarProducto).toHaveBeenCalledWith('CAM-001', { nombre: 'Camisa Oxford celeste', categoriaId: 2 });
   });
 });
+
+describe('ProductoForm: stock mínimo', () => {
+  const campoMinimo = () => screen.getByLabelText('Mínimo para reabastecer (opcional)');
+
+  it('alta con mínimo: lo envía como número', async () => {
+    const user = userEvent.setup();
+    api.crearProducto.mockResolvedValue({ ...camisa, stock: 0, stockMinimo: 8 });
+    renderizar('/productos/nuevo');
+    await screen.findByRole('option', { name: 'camisas' });
+    await user.type(screen.getByLabelText('SKU'), 'CAM-002');
+    await user.type(screen.getByLabelText('Nombre'), 'Camisa');
+    await user.selectOptions(screen.getByLabelText('Categoría'), 'camisas');
+    await user.type(campoMinimo(), '8');
+    await user.click(screen.getByRole('button', { name: 'Crear producto' }));
+    expect(api.crearProducto).toHaveBeenCalledWith({ sku: 'CAM-002', nombre: 'Camisa', categoriaId: 2, stockMinimo: 8 });
+  });
+
+  it('edición: carga el mínimo actual y lo quita con el campo vacío (null)', async () => {
+    const user = userEvent.setup();
+    api.producto.mockResolvedValue({ ...camisa, stockMinimo: 5 });
+    api.editarProducto.mockResolvedValue(camisa);
+    renderizar('/productos/CAM-001/editar');
+    await screen.findByDisplayValue('Camisa Oxford blanca');
+    expect(campoMinimo()).toHaveValue('5');
+    await user.clear(campoMinimo());
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    expect(api.editarProducto).toHaveBeenCalledWith('CAM-001', { nombre: 'Camisa Oxford blanca', categoriaId: 2, stockMinimo: null });
+  });
+
+  it('edición: cambia el mínimo a 12', async () => {
+    const user = userEvent.setup();
+    api.producto.mockResolvedValue({ ...camisa, stockMinimo: 5 });
+    api.editarProducto.mockResolvedValue(camisa);
+    renderizar('/productos/CAM-001/editar');
+    await screen.findByDisplayValue('Camisa Oxford blanca');
+    await user.clear(campoMinimo());
+    await user.type(campoMinimo(), '12');
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    expect(api.editarProducto).toHaveBeenCalledWith('CAM-001', { nombre: 'Camisa Oxford blanca', categoriaId: 2, stockMinimo: 12 });
+  });
+
+  it('muestra el error de campo para -1', async () => {
+    const user = userEvent.setup();
+    const mensaje = 'El stock mínimo debe ser un número entero mayor o igual que 0';
+    api.crearProducto.mockRejectedValue(errorApi(400, 'VALIDACION', mensaje, [{ campo: 'stockMinimo', mensaje }]));
+    renderizar('/productos/nuevo');
+    await screen.findByRole('option', { name: 'camisas' });
+    await user.type(campoMinimo(), '-1');
+    await user.click(screen.getByRole('button', { name: 'Crear producto' }));
+    await screen.findByRole('alert');
+    expect(api.crearProducto).toHaveBeenCalledWith(expect.objectContaining({ stockMinimo: -1 }));
+    expect(campoMinimo()).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getAllByText(mensaje).length).toBeGreaterThan(0);
+  });
+});

@@ -299,7 +299,7 @@ th {
   font-size: 0.9rem;
 }
 
-tbody tr:not(.fila-error, .fila-aviso):hover td {
+tbody tr:not(.fila-error, .fila-aviso, .fila-alerta):hover td {
   background: #f7f9fc;
 }
 
@@ -696,6 +696,55 @@ tr.fila-error td {
 
 tr.fila-aviso td {
   background: #fff8e5;
+}
+
+/* Producto por reabastecer: fondo rojo suave, stock en rojo y etiqueta de texto.
+   --peligro sobre #fdecec tiene un contraste de 5,2:1 (AA). */
+tr.fila-alerta td {
+  background: #fdecec;
+  color: var(--peligro);
+}
+
+tr.fila-alerta td:first-child {
+  box-shadow: inset 4px 0 0 var(--peligro);
+}
+
+tr.fila-alerta a,
+tr.fila-alerta button.enlace:not(.peligro) {
+  color: var(--peligro);
+}
+
+/* Dashboard: tarjeta "Por reabastecer". */
+.tarjeta-reabastecer {
+  margin: var(--espacio-5) 0;
+  padding: var(--espacio-4);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-left: 4px solid var(--peligro);
+  border-radius: var(--radio-grande);
+  box-shadow: var(--sombra);
+}
+
+.tarjeta-reabastecer h3 {
+  margin: 0;
+}
+
+.cifra-reabastecer {
+  color: var(--peligro);
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.etiqueta-alerta {
+  display: inline-block;
+  margin-left: var(--espacio-2);
+  padding: 0 var(--espacio-2);
+  border: 1px solid var(--peligro);
+  border-radius: var(--radio);
+  color: var(--peligro);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 ul.mensajes {
