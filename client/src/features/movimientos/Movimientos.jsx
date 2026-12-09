@@ -149,24 +149,26 @@ export default function Movimientos() {
           ) : historial.length === 0 ? (
             <p>Este producto no tiene movimientos.</p>
           ) : (
-            <table aria-label="Historial de movimientos">
-              <thead>
-                <tr>
-                  <th>Fecha</th>
-                  <th>Tipo</th>
-                  <th className="numero">Cantidad</th>
-                </tr>
-              </thead>
-              <tbody>
-                {historial.map((m) => (
-                  <tr key={m.id}>
-                    <td>{m.fecha}</td>
-                    <td>{m.tipo}</td>
-                    <td className="numero">{m.tipo === 'salida' ? `−${m.cantidad}` : `+${m.cantidad}`}</td>
+            <div className="tabla-contenedor">
+              <table aria-label="Historial de movimientos">
+                <thead>
+                  <tr>
+                    <th>Fecha</th>
+                    <th>Tipo</th>
+                    <th className="numero">Cantidad</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {historial.map((m) => (
+                    <tr key={m.id}>
+                      <td>{m.fecha}</td>
+                      <td>{m.tipo}</td>
+                      <td className="numero">{m.tipo === 'salida' ? `−${m.cantidad}` : `+${m.cantidad}`}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       </div>

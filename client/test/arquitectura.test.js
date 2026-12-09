@@ -1,6 +1,7 @@
 // Reglas de la estructura del cliente (ver docs/arquitectura.md):
 // - solo src/api/ habla con el servidor (fetch y rutas /api);
-// - una feature no importa otra feature.
+// - una feature no importa otra feature;
+// - compartido/ no importa features/ ni api/.
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,5 +53,14 @@ describe('arquitectura del cliente', () => {
         .map((destino) => `${relativo(archivo)} → ${destino}`),
     );
     expect(directos).toEqual([]);
+  });
+
+  it('compartido/ no importa features/ ni api/', () => {
+    const indebidos = archivos(join(SRC, 'compartido')).flatMap((archivo) =>
+      importsRelativos(archivo)
+        .filter((destino) => destino.startsWith('features/') || destino.startsWith('api/'))
+        .map((destino) => `${relativo(archivo)} → ${destino}`),
+    );
+    expect(indebidos).toEqual([]);
   });
 });

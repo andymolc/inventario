@@ -152,49 +152,51 @@ export default function CargaMasiva() {
               No se puede aplicar: corrige los errores en el archivo y vuelve a subirlo. No se aplicará ninguna fila.
             </p>
           )}
-          <table aria-label="Filas del archivo">
-            <thead>
-              <tr>
-                <th className="numero">Fila</th>
-                <th>SKU</th>
-                <th className="numero">Cantidad</th>
-                <th>Producto</th>
-                <th className="numero">Stock actual</th>
-                <th className="numero">Stock resultante</th>
-                <th>Estado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {vista.filas.map((f) => (
-                <tr
-                  key={f.fila}
-                  className={f.errores.length > 0 ? 'fila-error' : f.avisos?.length > 0 ? 'fila-aviso' : undefined}
-                >
-                  <td className="numero">{f.fila}</td>
-                  <td>{f.sku || <em>(vacío)</em>}</td>
-                  <td className="numero">{String(f.cantidad)}</td>
-                  <td>{f.producto?.nombre ?? '—'}</td>
-                  <td className="numero">{f.stockActual ?? '—'}</td>
-                  <td className="numero">{f.stockResultante ?? '—'}</td>
-                  <td>
-                    {f.errores.length === 0 && (!f.avisos || f.avisos.length === 0) && 'OK'}
-                    <ul className="mensajes">
-                      {f.errores.map((e) => (
-                        <li key={e.codigo} className="mensaje-error">
-                          Error: {e.mensaje}
-                        </li>
-                      ))}
-                      {(f.avisos ?? []).map((a) => (
-                        <li key={a.codigo} className="mensaje-aviso">
-                          Aviso: {a.mensaje}
-                        </li>
-                      ))}
-                    </ul>
-                  </td>
+          <div className="tabla-contenedor">
+            <table aria-label="Filas del archivo">
+              <thead>
+                <tr>
+                  <th className="numero">Fila</th>
+                  <th>SKU</th>
+                  <th className="numero">Cantidad</th>
+                  <th>Producto</th>
+                  <th className="numero">Stock actual</th>
+                  <th className="numero">Stock resultante</th>
+                  <th>Estado</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {vista.filas.map((f) => (
+                  <tr
+                    key={f.fila}
+                    className={f.errores.length > 0 ? 'fila-error' : f.avisos?.length > 0 ? 'fila-aviso' : undefined}
+                  >
+                    <td className="numero">{f.fila}</td>
+                    <td>{f.sku || <em>(vacío)</em>}</td>
+                    <td className="numero">{String(f.cantidad)}</td>
+                    <td>{f.producto?.nombre ?? '—'}</td>
+                    <td className="numero">{f.stockActual ?? '—'}</td>
+                    <td className="numero">{f.stockResultante ?? '—'}</td>
+                    <td>
+                      {f.errores.length === 0 && (!f.avisos || f.avisos.length === 0) && 'OK'}
+                      <ul className="mensajes">
+                        {f.errores.map((e) => (
+                          <li key={e.codigo} className="mensaje-error">
+                            Error: {e.mensaje}
+                          </li>
+                        ))}
+                        {(f.avisos ?? []).map((a) => (
+                          <li key={a.codigo} className="mensaje-aviso">
+                            Aviso: {a.mensaje}
+                          </li>
+                        ))}
+                      </ul>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <div className="botones">
             <button type="button" onClick={aplicar} disabled={conErrores || ocupado}>
               Aplicar carga

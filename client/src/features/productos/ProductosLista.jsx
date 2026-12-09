@@ -64,34 +64,36 @@ export default function ProductosLista() {
       ) : productos.length === 0 ? (
         <p>No hay productos.</p>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>SKU</th>
-              <th>Nombre</th>
-              <th>Categoría</th>
-              <th className="numero">Stock</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {productos.map((p) => (
-              <tr key={p.id}>
-                <td>{p.sku}</td>
-                <td>{p.nombre}</td>
-                <td>{p.categoria}</td>
-                <td className="numero">{p.stock}</td>
-                <td className="acciones">
-                  <Link to={`/movimientos?sku=${encodeURIComponent(p.sku)}`}>Movimientos</Link>
-                  <Link to={`/productos/${encodeURIComponent(p.sku)}/editar`}>Editar</Link>
-                  <button type="button" className="enlace peligro" onClick={() => eliminar(p)}>
-                    Eliminar
-                  </button>
-                </td>
+        <div className="tabla-contenedor">
+          <table>
+            <thead>
+              <tr>
+                <th>SKU</th>
+                <th>Nombre</th>
+                <th>Categoría</th>
+                <th className="numero">Stock</th>
+                <th>Acciones</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {productos.map((p) => (
+                <tr key={p.id}>
+                  <td>{p.sku}</td>
+                  <td>{p.nombre}</td>
+                  <td>{p.categoria}</td>
+                  <td className="numero">{p.stock}</td>
+                  <td className="acciones">
+                    <Link to={`/movimientos?sku=${encodeURIComponent(p.sku)}`}>Movimientos</Link>
+                    <Link to={`/productos/${encodeURIComponent(p.sku)}/editar`}>Editar</Link>
+                    <button type="button" className="enlace peligro" onClick={() => eliminar(p)}>
+                      Eliminar
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

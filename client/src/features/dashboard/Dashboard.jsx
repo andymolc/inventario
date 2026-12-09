@@ -89,32 +89,34 @@ export default function Dashboard() {
             (top.datos.productos.length === 0 ? (
               <p>No hubo salidas en este período.</p>
             ) : (
-              <table aria-labelledby="titulo-rotacion">
-                <thead>
-                  <tr>
-                    <th>#</th>
-                    <th>Producto</th>
-                    <th className="numero">Salidas</th>
-                    <th className="numero">Stock</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {top.datos.productos.map((p, i) => (
-                    <tr key={p.sku}>
-                      <td>{i + 1}</td>
-                      <td>
-                        <Link to={enlaceProducto(p.sku)}>{p.sku}</Link>
-                        <br />
-                        <small>
-                          {p.nombre} · {p.categoria}
-                        </small>
-                      </td>
-                      <td className="numero">{formatoNumero(p.unidades)}</td>
-                      <td className="numero">{formatoNumero(p.stock)}</td>
+              <div className="tabla-contenedor">
+                <table aria-labelledby="titulo-rotacion">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Producto</th>
+                      <th className="numero">Salidas</th>
+                      <th className="numero">Stock</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {top.datos.productos.map((p, i) => (
+                      <tr key={p.sku}>
+                        <td>{i + 1}</td>
+                        <td>
+                          <Link to={enlaceProducto(p.sku)}>{p.sku}</Link>
+                          <br />
+                          <small>
+                            {p.nombre} · {p.categoria}
+                          </small>
+                        </td>
+                        <td className="numero">{formatoNumero(p.unidades)}</td>
+                        <td className="numero">{formatoNumero(p.stock)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             ))}
         </section>
 
@@ -134,32 +136,34 @@ export default function Dashboard() {
             (quietos.datos.productos.length === 0 ? (
               <p>No hay productos estancados.</p>
             ) : (
-              <table aria-labelledby="titulo-estancados">
-                <thead>
-                  <tr>
-                    <th>Producto</th>
-                    <th className="numero">Stock</th>
-                    <th>Última salida</th>
-                    <th className="numero">Días</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {quietos.datos.productos.map((p) => (
-                    <tr key={p.sku}>
-                      <td>
-                        <Link to={enlaceProducto(p.sku)}>{p.sku}</Link>
-                        <br />
-                        <small>
-                          {p.nombre} · {p.categoria}
-                        </small>
-                      </td>
-                      <td className="numero">{formatoNumero(p.stock)}</td>
-                      <td>{p.ultimaSalida ?? 'sin salidas'}</td>
-                      <td className="numero">{formatoNumero(p.dias)}</td>
+              <div className="tabla-contenedor">
+                <table aria-labelledby="titulo-estancados">
+                  <thead>
+                    <tr>
+                      <th>Producto</th>
+                      <th className="numero">Stock</th>
+                      <th>Última salida</th>
+                      <th className="numero">Días</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {quietos.datos.productos.map((p) => (
+                      <tr key={p.sku}>
+                        <td>
+                          <Link to={enlaceProducto(p.sku)}>{p.sku}</Link>
+                          <br />
+                          <small>
+                            {p.nombre} · {p.categoria}
+                          </small>
+                        </td>
+                        <td className="numero">{formatoNumero(p.stock)}</td>
+                        <td>{p.ultimaSalida ?? 'sin salidas'}</td>
+                        <td className="numero">{formatoNumero(p.dias)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             ))}
         </section>
       </div>

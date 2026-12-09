@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../src/api/index.js';
 import App from '../src/App.jsx';
+import { VERSION_APP } from '../src/compartido/version.js';
 import { categoriasDashboard, estancados, rotacion } from './datosDashboard.js';
 
 vi.mock('../src/api/index.js', async (importOriginal) => {
@@ -48,6 +49,13 @@ describe('rutas', () => {
     await user.click(screen.getByRole('link', { name: 'Productos' }));
     expect(await screen.findByRole('heading', { name: 'Productos' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Productos' })).toHaveClass('active');
+  });
+
+  it('el marco muestra "Inventario" en el encabezado y la versión en el pie', () => {
+    renderizar('/');
+    expect(screen.getByRole('banner')).toHaveTextContent('Inventario');
+    expect(screen.getByRole('banner')).not.toHaveTextContent('Inventario de ropa');
+    expect(screen.getByRole('contentinfo')).toHaveTextContent(`Inventario © 2026 · v${VERSION_APP}`);
   });
 
   it('la navegación incluye Dashboard, Productos, Movimientos y Carga masiva', () => {

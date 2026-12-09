@@ -84,12 +84,17 @@ Como la fila del producto queda bloqueada desde el paso 3 hasta el commit, dos s
 
 ```
 client/src/
-├── main.jsx, App.jsx, estilos.css   # arranque, rutas y estilos
+├── main.jsx, App.jsx, estilos.css   # arranque, rutas (dentro de <Layout>) y estilos
 ├── api/                             # única capa que habla con el servidor
 │   ├── cliente.js                   # pedir() (fetch) y ErrorApi
 │   ├── categorias.js, productos.js, movimientos.js, cargas.js, dashboard.js
 │   └── index.js                     # export const api = { ... }, ErrorApi, URL_PLANTILLA
-├── compartido/                      # Aviso, Campo, formato.js, fechas.js
+├── compartido/                      # piezas comunes, sin api/ ni features/
+│   ├── Layout.jsx                   # marco: Encabezado + <main> + PiePagina
+│   ├── Encabezado.jsx               # marca, navegación, menú móvil y espacio del usuario
+│   ├── PiePagina.jsx                # "Inventario © 2026 · v1.0.0"
+│   ├── version.js                   # VERSION_APP (inyectada por Vite)
+│   └── Aviso.jsx, Campo.jsx, formato.js, fechas.js
 └── features/
     ├── productos/    ProductosLista.jsx, ProductoForm.jsx
     ├── movimientos/  Movimientos.jsx
@@ -100,11 +105,22 @@ client/src/
 **Reglas:**
 - Solo `api/` usa `fetch` o rutas `/api`. Las features importan `api/index.js`, nunca un módulo interno de `api/`.
 - Una feature puede importar `api/` y `compartido/`, nunca otra feature. Si dos features necesitan lo mismo, va a `compartido/`.
+- `compartido/` no importa `features/` ni `api/`: sus componentes son genéricos y reciben por props lo que necesitan.
 - Una pantalla nueva va en su feature y se registra en `App.jsx`. Una llamada nueva al servidor va en el módulo de su recurso dentro de `api/` y se agrega al objeto `api` de `api/index.js`.
+
+### Marco de la aplicación
+
+`App.jsx` envuelve las rutas en `<Layout>`, que pinta el encabezado fijo, el contenido y el pie en todas las páginas.
+
+- **Navegación:** las secciones están en `SECCIONES`, dentro de `Encabezado.jsx`. Una sección nueva se agrega ahí y su ruta en `App.jsx`. `NavLink` marca la activa con `class="active"` y `aria-current="page"`. Solo Dashboard usa `end`, para que las subrutas (por ejemplo, `/productos/nuevo`) resalten su sección.
+- **Usuario conectado:** `Layout` acepta un prop `usuario` (cualquier nodo React), que se muestra a la derecha del encabezado. Hoy nadie lo pasa y el espacio queda vacío. El login lo llenará desde `App.jsx`, por ejemplo `<Layout usuario={<MenuUsuario />}>`, sin tocar `Encabezado`.
+- **Celular:** bajo 760 px la navegación se pliega en un menú hamburguesa (botón con `aria-expanded`). Se cierra al navegar o con Escape. Las tablas van dentro de `<div className="tabla-contenedor">`, que se desplaza en horizontal: envuelve así cualquier tabla nueva.
+- **Versión:** sale del campo `version` del `package.json` raíz. `client/vite.config.js` la inyecta al compilar como `__VERSION_APP__` y `compartido/version.js` la exporta como `VERSION_APP`. Para publicar una versión nueva se cambia ese campo, a mano o con `npm version <patch|minor|major> --no-git-tag-version` en la raíz.
+- **Estilos:** `estilos.css` define las variables de diseño en `:root` (colores, radios, espaciado). Úsalas en lugar de colores sueltos. La paleta de `.grafico` está validada para daltonismo y contraste: no se cambia.
 
 ## Cómo se hacen cumplir las reglas
 
 - **`server/test/arquitectura.test.js`** recorre los `import` de `server/src` y falla si una capa importa lo que no debe, según la tabla de arriba.
-- **`client/test/arquitectura.test.js`** falla si un archivo fuera de `src/api/` usa `fetch` o una ruta `/api`, si una feature importa otra o si una feature importa un módulo interno de `api/`.
+- **`client/test/arquitectura.test.js`** falla si un archivo fuera de `src/api/` usa `fetch` o una ruta `/api`, si una feature importa otra, si una feature importa un módulo interno de `api/` o si `compartido/` importa `features/` o `api/`.
 
 Ambos se ejecutan con `npm test`.
