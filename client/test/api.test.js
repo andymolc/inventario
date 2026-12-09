@@ -65,3 +65,31 @@ describe('cliente de API', () => {
     await expect(api.categorias()).rejects.toMatchObject({ codigo: 'SIN_CONEXION' });
   });
 });
+
+describe('cliente de API: carga masiva', () => {
+  it('envía el FormData tal cual, sin Content-Type manual', async () => {
+    const fetchFalso = vi.fn(async () => respuesta(200, { filas: [], resumen: {} }));
+    vi.stubGlobal('fetch', fetchFalso);
+    const datos = new FormData();
+    datos.append('tipo', 'entrada');
+    await api.vistaPreviaCarga(datos);
+    const [url, opciones] = fetchFalso.mock.calls[0];
+    expect(url).toBe('/api/cargas/vista-previa');
+    expect(opciones.method).toBe('POST');
+    expect(opciones.body).toBe(datos);
+    expect(opciones.headers).toBeUndefined();
+  });
+
+  it('un 409 de aplicación conserva la vista previa recalculada en detalles', async () => {
+    const detalles = { filas: [{ fila: 2, sku: 'CAM-001', errores: [{ codigo: 'STOCK_INSUFICIENTE' }] }], resumen: { conErrores: 1 } };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => respuesta(409, { error: { codigo: 'CARGA_CON_ERRORES', mensaje: 'La carga tiene errores', detalles } })),
+    );
+    await expect(api.aplicarCarga({ tipo: 'salida', filas: [] })).rejects.toMatchObject({
+      status: 409,
+      codigo: 'CARGA_CON_ERRORES',
+      detalles,
+    });
+  });
+});

@@ -10,13 +10,14 @@ export class ErrorApi extends Error {
   }
 }
 
-async function pedir(ruta, { metodo = 'GET', cuerpo } = {}) {
+async function pedir(ruta, { metodo = 'GET', cuerpo, formulario } = {}) {
   let res;
   try {
+    // Con FormData no se fija Content-Type: el navegador agrega el boundary.
     res = await fetch(`/api${ruta}`, {
       method: metodo,
       headers: cuerpo === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+      body: formulario ?? (cuerpo === undefined ? undefined : JSON.stringify(cuerpo)),
     });
   } catch {
     throw new ErrorApi(0, 'SIN_CONEXION', 'No se pudo conectar con el servidor');
@@ -47,4 +48,11 @@ export const api = {
   eliminarProducto: (valor) => pedir(`/productos/${sku(valor)}`, { metodo: 'DELETE' }),
   movimientos: (valor) => pedir(`/productos/${sku(valor)}/movimientos`),
   registrarMovimiento: (datos) => pedir('/movimientos', { metodo: 'POST', cuerpo: datos }),
+  dashboardCategorias: () => pedir('/dashboard/categorias'),
+  dashboardRotacion: (dias) => pedir(`/dashboard/rotacion?dias=${dias}`),
+  dashboardEstancados: (dias) => pedir(`/dashboard/estancados?dias=${dias}`),
+  vistaPreviaCarga: (formData) => pedir('/cargas/vista-previa', { metodo: 'POST', formulario: formData }),
+  aplicarCarga: (datos) => pedir('/cargas/aplicar', { metodo: 'POST', cuerpo: datos }),
 };
+
+export const URL_PLANTILLA = '/api/cargas/plantilla';

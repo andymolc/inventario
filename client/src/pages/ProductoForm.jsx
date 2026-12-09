@@ -45,7 +45,7 @@ export default function ProductoForm() {
       } else {
         await api.crearProducto({ sku: datos.sku, nombre: datos.nombre, categoriaId });
       }
-      navigate('/');
+      navigate('/productos');
     } catch (err) {
       setError(err.message);
       if (Array.isArray(err.detalles)) {
@@ -91,7 +91,7 @@ export default function ProductoForm() {
           <button type="submit" disabled={guardando}>
             {esEdicion ? 'Guardar cambios' : 'Crear producto'}
           </button>
-          <Link to="/">Cancelar</Link>
+          <Link to="/productos">Cancelar</Link>
         </div>
       </form>
     </section>

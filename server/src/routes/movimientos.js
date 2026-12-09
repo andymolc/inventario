@@ -3,15 +3,11 @@ import { z } from 'zod';
 import { hoyNegocio } from '../config.js';
 import { conTransaccion } from '../db.js';
 import { conflicto, noEncontrado } from '../errores.js';
+import { esquemaFecha } from '../validacion/fecha.js';
 
 export const movimientosRouter = Router();
 
 const MAX_ENTERO = 2_147_483_647;
-
-function esFechaReal(texto) {
-  const fecha = new Date(`${texto}T00:00:00Z`);
-  return !Number.isNaN(fecha.getTime()) && fecha.toISOString().slice(0, 10) === texto;
-}
 
 const esquemaMovimiento = z.object({
   sku: z.string({ error: 'El SKU es obligatorio' }).trim().min(1, { error: 'El SKU es obligatorio' }),
@@ -21,12 +17,7 @@ const esquemaMovimiento = z.object({
     .int({ error: 'La cantidad debe ser un número entero mayor que 0' })
     .positive({ error: 'La cantidad debe ser un número entero mayor que 0' })
     .max(MAX_ENTERO, { error: 'La cantidad es demasiado grande' }),
-  fecha: z
-    .string({ error: 'La fecha debe tener el formato AAAA-MM-DD' })
-    .regex(/^\d{4}-\d{2}-\d{2}$/, { error: 'La fecha debe tener el formato AAAA-MM-DD' })
-    .refine(esFechaReal, { error: 'La fecha no es válida' })
-    .refine((f) => f <= hoyNegocio(), { error: 'La fecha no puede ser posterior a hoy' })
-    .optional(),
+  fecha: esquemaFecha,
 });
 
 movimientosRouter.post('/', async (req, res) => {

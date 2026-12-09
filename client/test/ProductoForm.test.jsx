@@ -18,7 +18,7 @@ function renderizar(ruta) {
   return render(
     <MemoryRouter initialEntries={[ruta]}>
       <Routes>
-        <Route path="/" element={<p>Lista de productos</p>} />
+        <Route path="/productos" element={<p>Lista de productos</p>} />
         <Route path="/productos/nuevo" element={<ProductoForm />} />
         <Route path="/productos/:sku/editar" element={<ProductoForm />} />
       </Routes>

@@ -57,6 +57,9 @@ export function manejadorErrores(err, req, res, next) {
     const detalles = detallesZod(err);
     return res.status(400).json(cuerpoError('VALIDACION', detalles.map((d) => d.mensaje).join('. '), detalles));
   }
+  if (err?.type === 'entity.too.large') {
+    return res.status(413).json(cuerpoError('DEMASIADO_GRANDE', 'El cuerpo de la petición es demasiado grande'));
+  }
   if (err?.type === 'entity.parse.failed') {
     return res.status(400).json(cuerpoError('VALIDACION', 'El cuerpo de la petición no es JSON válido'));
   }
